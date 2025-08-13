@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { parties, formatCurrency } from '@/lib/data';
-import { PlusCircle, Users, Building, Phone, Mail, MessageSquare } from 'lucide-react';
+import { PlusCircle, Users, Building, Phone, Mail, MessageSquare, List } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,7 +32,11 @@ export default function PartiesPage() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem>View Transactions</DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`/parties/${party.id}`}>
+            <List className="mr-2 h-4 w-4" /> View Transactions
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem>
             <Phone className="mr-2 h-4 w-4" /> Call
         </DropdownMenuItem>
