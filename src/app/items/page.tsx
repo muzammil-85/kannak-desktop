@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import Link from 'next/link';
 
 export default function ItemsPage() {
   return (
@@ -30,9 +32,11 @@ export default function ItemsPage() {
           </TabsTrigger>
         </TabsList>
         <div className="flex gap-2">
-          <Button variant="outline">
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Item
+          <Button variant="outline" asChild>
+            <Link href="/items/add">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add Item
+            </Link>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
