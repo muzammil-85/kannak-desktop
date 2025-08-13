@@ -8,8 +8,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { parties, invoices, purchases, payments, formatCurrency } from '@/lib/data';
 import type { Party, Invoice, Purchase, Payment } from '@/types';
-import { ArrowUpRight, TrendingUp, TrendingDown } from 'lucide-react';
+import { ArrowUpRight, TrendingUp, TrendingDown, FileDown } from 'lucide-react';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
 
 type CombinedTransaction = (Invoice | Purchase | Payment) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' };
 
@@ -39,6 +47,27 @@ export default function PartyTransactionsPage({ params }: { params: { id: string
     }
   };
 
+  const handleExportCSV = (data: CombinedTransaction[]) => {
+    const csvHeader = "Date,Type,Number,Amount,Status\n";
+    const csvRows = data.map(tx => {
+      const number = 'invoiceNumber' in tx ? tx.invoiceNumber : ('purchaseNumber' in tx ? tx.purchaseNumber : '');
+      const status = 'status' in tx ? tx.status : '';
+      return `${tx.date},${tx.transactionType},${number},${tx.amount},${status}`;
+    }).join("\n");
+
+    const csvContent = csvHeader + csvRows;
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `${party.name}-transactions.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="grid gap-6">
         <Card>
@@ -59,8 +88,19 @@ export default function PartyTransactionsPage({ params }: { params: { id: string
         </Card>
 
         <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Transactions</CardTitle>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                    <Button>
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Export
+                    </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => handleExportCSV(combinedTransactions)}>Export as CSV</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </CardHeader>
             <CardContent>
                  <Table>
