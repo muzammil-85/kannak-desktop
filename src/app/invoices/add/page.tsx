@@ -143,67 +143,69 @@ export default function AddInvoicePage() {
                     Add Item
                 </Button>
             </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead className="w-[100px]">Qty</TableHead>
-                <TableHead className="w-[120px] text-right">Price</TableHead>
-                <TableHead className="w-[120px] text-right">Total</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {invoiceItems.map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell className="relative">
-                    <Input
-                      placeholder="Type to search an item"
-                      value={item.name}
-                      onChange={(e) => handleItemTextChange(index, e.target.value)}
-                      autoComplete="off"
-                    />
-                    {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
-                       <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
-                         <ul className="py-1">
-                           {itemSuggestions[index].map(i => (
-                             <li
-                               key={i.id}
-                               className="px-3 py-2 cursor-pointer hover:bg-accent"
-                               onClick={() => handleSelectItem(index, i)}
-                             >
-                               {i.name}
-                             </li>
-                           ))}
-                         </ul>
-                       </div>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Input 
-                      type="number" 
-                      value={item.quantity} 
-                      onChange={(e) => handleItemQuantityChange(index, e.target.value)}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                        type="number"
-                        value={item.price}
-                        onChange={(e) => handleItemPriceChange(index, e.target.value)}
-                        className="text-right"
-                    />
-                  </TableCell>
-                  <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
-                        <X className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
+          <div className="overflow-visible">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Item</TableHead>
+                  <TableHead className="w-[100px]">Qty</TableHead>
+                  <TableHead className="w-[120px] text-right">Price</TableHead>
+                  <TableHead className="w-[120px] text-right">Total</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {invoiceItems.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="relative">
+                      <Input
+                        placeholder="Type to search an item"
+                        value={item.name}
+                        onChange={(e) => handleItemTextChange(index, e.target.value)}
+                        autoComplete="off"
+                      />
+                      {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
+                         <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
+                           <ul className="py-1">
+                             {itemSuggestions[index].map(i => (
+                               <li
+                                 key={i.id}
+                                 className="px-3 py-2 cursor-pointer hover:bg-accent"
+                                 onClick={() => handleSelectItem(index, i)}
+                               >
+                                 {i.name}
+                               </li>
+                             ))}
+                           </ul>
+                         </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Input 
+                        type="number" 
+                        value={item.quantity} 
+                        onChange={(e) => handleItemQuantityChange(index, e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                          type="number"
+                          value={item.price}
+                          onChange={(e) => handleItemPriceChange(index, e.target.value)}
+                          className="text-right"
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
+                          <X className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
 
         <div className="flex justify-end">
@@ -232,3 +234,4 @@ export default function AddInvoicePage() {
 }
 
     
+
