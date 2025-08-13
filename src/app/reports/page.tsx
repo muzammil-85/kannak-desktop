@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { invoices, purchases, expenses, formatCurrency, parties } from '@/lib/data';
+import { invoices, purchases, expenses, formatCurrency, parties, expenseCategories as allExpenseCategories } from '@/lib/data';
 import { FileDown, BarChart2 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -35,8 +35,12 @@ function ReportsContent() {
   // State for filters
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
+  const [supplierFilter, setSupplierFilter] = useState('all');
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState('all');
 
   const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
+  const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), []);
+  const expenseCategories = useMemo(() => allExpenseCategories, []);
 
   useEffect(() => {
     const type = searchParams.get('type');
@@ -45,17 +49,44 @@ function ReportsContent() {
     }
   }, [searchParams]);
 
-  const filteredSales = useMemo(() => {
-    return invoices.filter(invoice => {
-        const invoiceDate = parse(invoice.date, 'dd/MM/yyyy', new Date());
-        
-        const dateFilterPassed = !dateRange || (dateRange.from && dateRange.to && invoiceDate >= dateRange.from && invoiceDate <= dateRange.to);
-        const customerFilterPassed = customerFilter === 'all' || invoice.customerId === customerFilter;
-
-        return dateFilterPassed && customerFilterPassed;
+  const filterByDate = (items: any[]) => {
+    if (!dateRange?.from) return items;
+    return items.filter(item => {
+        const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
+        return !dateRange || (dateRange.from && dateRange.to && itemDate >= dateRange.from && itemDate <= dateRange.to);
     });
+  }
+
+  const filteredSales = useMemo(() => {
+    let filtered = filterByDate(invoices);
+    if (customerFilter !== 'all') {
+        filtered = filtered.filter(invoice => invoice.customerId === customerFilter);
+    }
+    return filtered;
   }, [dateRange, customerFilter]);
 
+  const filteredPurchases = useMemo(() => {
+    let filtered = filterByDate(purchases);
+    if (supplierFilter !== 'all') {
+        filtered = filtered.filter(purchase => purchase.supplierName === suppliers.find(s => s.id === supplierFilter)?.name);
+    }
+    return filtered;
+  }, [dateRange, supplierFilter, suppliers]);
+
+  const filteredExpenses = useMemo(() => {
+    let filtered = filterByDate(expenses);
+    if (expenseCategoryFilter !== 'all') {
+        filtered = filtered.filter(expense => expense.category === expenseCategoryFilter);
+    }
+    return filtered;
+  }, [dateRange, expenseCategoryFilter]);
+  
+  const daybookTransactions = useMemo(() => {
+      const sales = filteredSales.map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
+      const pur = filteredPurchases.map(p => ({...p, type: 'Purchase', doc: p.purchaseNumber, party: p.supplierName}));
+      const exp = filteredExpenses.map(e => ({...e, type: 'Expense', doc: '', party: e.description}));
+      return [...sales, ...pur, ...exp].sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
+  }, [filteredSales, filteredPurchases, filteredExpenses]);
 
   const handleExport = () => {
     let csvContent = '';
@@ -66,11 +97,15 @@ function ReportsContent() {
                    filteredSales.map(i => `${i.invoiceNumber},"${i.customerName}",${i.date},${i.amount}`).join("\n");
     } else if (activeTab === 'Purchases') {
       csvContent = "Purchase #,Supplier,Date,Amount\n" +
-                   purchases.map(p => `${p.purchaseNumber},"${p.supplierName}",${p.date},${p.amount}`).join("\n");
+                   filteredPurchases.map(p => `${p.purchaseNumber},"${p.supplierName}",${p.date},${p.amount}`).join("\n");
     } else if (activeTab === 'Expenses') {
       csvContent = "Date,Description,Category,Amount\n" +
-                   expenses.map(e => `${e.date},"${e.description}","${e.category}",${e.amount}`).join("\n");
-    } else {
+                   filteredExpenses.map(e => `${e.date},"${e.description}","${e.category}",${e.amount}`).join("\n");
+    } else if (activeTab === 'Daybook') {
+       csvContent = "Date,Type,Doc #,Party/Description,Amount\n" +
+                   daybookTransactions.map(t => `${t.date},${t.type},${t.doc},"${t.party}",${t.amount}`).join("\n");
+    }
+     else {
         console.log("Export not implemented for this tab yet.");
         return;
     }
@@ -89,7 +124,11 @@ function ReportsContent() {
   const clearFilters = () => {
       setDateRange(undefined);
       setCustomerFilter('all');
+      setSupplierFilter('all');
+      setExpenseCategoryFilter('all');
   }
+  
+  const hasActiveFilters = dateRange || customerFilter !== 'all' || supplierFilter !== 'all' || expenseCategoryFilter !== 'all';
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -115,8 +154,7 @@ function ReportsContent() {
         </div>
       </div>
 
-       {activeTab === 'Sales' && (
-        <Card className="mb-4">
+       <Card className="mb-4">
             <CardHeader>
                 <CardTitle className="text-base">Filters</CardTitle>
             </CardHeader>
@@ -126,27 +164,62 @@ function ReportsContent() {
                         <Label>Filter by Date</Label>
                         <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
                     </div>
-                    <div className="flex-1 md:flex-none md:w-56">
-                        <Label>Filter by Customer</Label>
-                        <Select value={customerFilter} onValueChange={setCustomerFilter}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="All Customers" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Customers</SelectItem>
-                                {customers.map(customer => (
-                                    <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="flex items-end">
-                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
-                    </div>
+                    {activeTab === 'Sales' && (
+                        <div className="flex-1 md:flex-none md:w-56">
+                            <Label>Filter by Customer</Label>
+                            <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="All Customers" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Customers</SelectItem>
+                                    {customers.map(customer => (
+                                        <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {activeTab === 'Purchases' && (
+                        <div className="flex-1 md:flex-none md:w-56">
+                            <Label>Filter by Supplier</Label>
+                            <Select value={supplierFilter} onValueChange={setSupplierFilter}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="All Suppliers" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Suppliers</SelectItem>
+                                    {suppliers.map(supplier => (
+                                        <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {activeTab === 'Expenses' && (
+                        <div className="flex-1 md:flex-none md:w-56">
+                            <Label>Filter by Category</Label>
+                            <Select value={expenseCategoryFilter} onValueChange={setExpenseCategoryFilter}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="All Categories" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Categories</SelectItem>
+                                    {expenseCategories.map(cat => (
+                                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {hasActiveFilters &&
+                        <div className="flex items-end">
+                            <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                        </div>
+                    }
                 </div>
             </CardContent>
         </Card>
-      )}
 
       <Card>
         <CardHeader>
@@ -189,7 +262,7 @@ function ReportsContent() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {purchases.map((purchase) => (
+                    {filteredPurchases.map((purchase) => (
                         <TableRow key={purchase.id}>
                             <TableCell>{purchase.purchaseNumber}</TableCell>
                             <TableCell>{purchase.supplierName}</TableCell>
@@ -211,7 +284,7 @@ function ReportsContent() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {expenses.map((expense) => (
+                    {filteredExpenses.map((expense) => (
                         <TableRow key={expense.id}>
                             <TableCell>{expense.date}</TableCell>
                             <TableCell>{expense.description}</TableCell>
@@ -223,7 +296,28 @@ function ReportsContent() {
             </Table>
           </TabsContent>
           <TabsContent value="Daybook">
-            <p className="text-muted-foreground text-center py-8">Daybook transaction log will be shown here.</p>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Doc #</TableHead>
+                        <TableHead>Party/Description</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {daybookTransactions.map((tx, index) => (
+                         <TableRow key={index}>
+                            <TableCell>{tx.date}</TableCell>
+                            <TableCell>{tx.type}</TableCell>
+                            <TableCell>{tx.doc}</TableCell>
+                            <TableCell>{tx.party}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
           </TabsContent>
         </CardContent>
       </Card>
