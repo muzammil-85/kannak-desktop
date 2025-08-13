@@ -22,6 +22,7 @@ export default function AddPaymentPage() {
   const [partySuggestions, setPartySuggestions] = useState<Party[]>([]);
   const [amount, setAmount] = useState('');
   const [paymentDate, setPaymentDate] = useState<Date | undefined>(new Date());
+  const [description, setDescription] = useState('');
   
   const handlePaymentTypeChange = (value: 'in' | 'out') => {
     setPaymentType(value);
@@ -129,6 +130,10 @@ export default function AddPaymentPage() {
         <div className="grid gap-2">
             <Label htmlFor="payment-date">Payment Date</Label>
             <DatePicker date={paymentDate} setDate={setPaymentDate} />
+        </div>
+        <div className="grid gap-2">
+            <Label htmlFor="description">Description</Label>
+            <Input id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g., Advance payment" />
         </div>
       </CardContent>
       <CardFooter className="flex justify-end gap-2">
