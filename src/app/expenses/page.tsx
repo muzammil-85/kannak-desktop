@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { categorizeExpense } from '@/ai/flows/ai-expense-tracking';
 import { debounce } from 'lodash';
+import { Badge } from '@/components/ui/badge';
 
 function AddExpenseDialog() {
   const [open, setOpen] = useState(false);
