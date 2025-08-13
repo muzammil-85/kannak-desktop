@@ -1,7 +1,8 @@
+
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,8 +15,9 @@ import type { Item, Purchase } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export default function AddPurchaseReturnPage() {
+function AddPurchaseReturnForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [returnNumber, setReturnNumber] = useState('');
   const [purchaseId, setPurchaseId] = useState<string>('');
@@ -23,24 +25,37 @@ export default function AddPurchaseReturnPage() {
   const [returnedItems, setReturnedItems] = useState<{ itemId: string; name: string; quantity: number; price: number; maxQuantity: number }[]>([]);
   
   useEffect(() => {
-    const latest = existingPurchaseReturns.reduce((latest, sr) => {
-        const num = parseInt(sr.returnNumber.split('-')[1]);
-        return num > latest ? num : latest;
-    }, 0);
-    const nextReturnNumber = `PR-${(latest + 1).toString().padStart(3, '0')}`;
-    setReturnNumber(nextReturnNumber);
-  }, []);
+    const returnNumberParam = searchParams.get('returnNumber');
+    const existingReturn = existingPurchaseReturns.find(pr => pr.returnNumber === returnNumberParam);
+    
+    if(existingReturn) {
+        setReturnNumber(existingReturn.returnNumber);
+        const originalPurchase = purchases.find(pur => pur.purchaseNumber === existingReturn.purchaseNumber);
+        if(originalPurchase) {
+            setPurchaseId(originalPurchase.id);
+            handlePurchaseChange(originalPurchase.id, existingReturn.items.map(i => ({...i, name: items.find(item => item.id === i.itemId)?.name || ''})));
+        }
+    } else {
+        const latest = existingPurchaseReturns.reduce((latest, sr) => {
+            const num = parseInt(sr.returnNumber.split('-')[1]);
+            return num > latest ? num : latest;
+        }, 0);
+        const nextReturnNumber = `PR-${(latest + 1).toString().padStart(3, '0')}`;
+        setReturnNumber(nextReturnNumber);
+    }
+  }, [searchParams]);
 
-  const handlePurchaseChange = (selectedPurchaseId: string) => {
+  const handlePurchaseChange = (selectedPurchaseId: string, prefilledItems:any[] = []) => {
     setPurchaseId(selectedPurchaseId);
     const purchase = purchases.find(pur => pur.id === selectedPurchaseId);
     if (purchase) {
         const itemsWithMaxQty = purchase.items.map(item => {
             const itemDetails = items.find(i => i.id === item.itemId);
+            const returnedItem = prefilledItems.find(pi => pi.itemId === item.itemId);
             return {
                 itemId: item.itemId,
                 name: itemDetails?.name || 'Unknown Item',
-                quantity: 0, // Default to 0, user will input returned quantity
+                quantity: returnedItem ? returnedItem.quantity : 0, 
                 price: item.price,
                 maxQuantity: item.quantity
             };
@@ -100,7 +115,7 @@ export default function AddPurchaseReturnPage() {
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="purchase-select">Select Purchase to Return</Label>
-                 <Select onValueChange={handlePurchaseChange}>
+                 <Select value={purchaseId} onValueChange={handlePurchaseChange}>
                     <SelectTrigger id="purchase-select">
                         <SelectValue placeholder="Select a purchase" />
                     </SelectTrigger>
@@ -178,4 +193,13 @@ export default function AddPurchaseReturnPage() {
       </CardFooter>
     </Card>
   );
+}
+
+
+export default function AddPurchaseReturnPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <AddPurchaseReturnForm />
+        </Suspense>
+    )
 }

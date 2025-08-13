@@ -1,22 +1,66 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { salesReturns as allSalesReturns, formatCurrency } from '@/lib/data';
+import { salesReturns as allSalesReturns, formatCurrency, parties } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import type { SalesReturn } from '@/types';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import type { DateRange } from 'react-day-picker';
+import { parse, isWithinInterval, startOfDay } from 'date-fns';
 
 export default function SalesReturnsPage() {
   const [salesReturns, setSalesReturns] = useState<SalesReturn[]>([]);
-
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [customerFilter, setCustomerFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  
   useEffect(() => {
-    setSalesReturns(allSalesReturns);
+    // This timeout is to ensure we avoid hydration errors
+    setTimeout(() => {
+        setSalesReturns(allSalesReturns);
+    }, 0);
   }, []);
+
+  const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
+
+  const filteredSalesReturns = useMemo(() => {
+    return salesReturns.filter(sreturn => {
+      // Date filter
+      if (dateRange?.from) {
+        const returnDate = parse(sreturn.date, 'dd/MM/yyyy', new Date());
+        const toDate = dateRange.to || dateRange.from;
+        if (!isWithinInterval(returnDate, { start: startOfDay(dateRange.from), end: startOfDay(toDate) })) {
+          return false;
+        }
+      }
+
+      // Customer filter
+      if (customerFilter !== 'all' && sreturn.customerId !== customerFilter) {
+        return false;
+      }
+
+      // Status filter
+      if (statusFilter !== 'all' && sreturn.status !== statusFilter) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [salesReturns, dateRange, customerFilter, statusFilter]);
+
+  const clearFilters = () => {
+    setDateRange(undefined);
+    setCustomerFilter('all');
+    setStatusFilter('all');
+  };
 
   const getStatusVariant = (status: SalesReturn['status']) => {
     switch (status) {
@@ -25,6 +69,8 @@ export default function SalesReturnsPage() {
       default: return 'outline';
     }
   };
+  
+  const hasActiveFilters = dateRange || customerFilter !== 'all' || statusFilter !== 'all';
 
   return (
     <Card>
@@ -38,6 +84,47 @@ export default function SalesReturnsPage() {
         </Button>
       </CardHeader>
       <CardContent>
+        <div className="mb-4 p-4 border rounded-lg bg-muted/50">
+            <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                    <Label>Filter by Date</Label>
+                    <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
+                </div>
+                <div className="flex-1 md:flex-none md:w-56">
+                    <Label>Filter by Customer</Label>
+                    <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All Customers" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Customers</SelectItem>
+                            {customers.map(customer => (
+                                <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="flex-1 md:flex-none md:w-48">
+                    <Label>Filter by Status</Label>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All Statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Statuses</SelectItem>
+                            <SelectItem value="Refunded">Refunded</SelectItem>
+                            <SelectItem value="Pending">Pending</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                {hasActiveFilters &&
+                    <div className="flex items-end">
+                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                    </div>
+                }
+            </div>
+        </div>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -50,9 +137,13 @@ export default function SalesReturnsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {salesReturns.map((sreturn) => (
+            {filteredSalesReturns.length > 0 ? filteredSalesReturns.map((sreturn) => (
               <TableRow key={sreturn.id}>
-                <TableCell className="font-medium">{sreturn.returnNumber}</TableCell>
+                <TableCell className="font-medium">
+                   <Link href={`/sales-returns/add?returnNumber=${sreturn.returnNumber}`} className="text-primary hover:underline">
+                    {sreturn.returnNumber}
+                  </Link>
+                </TableCell>
                 <TableCell>{sreturn.invoiceNumber}</TableCell>
                 <TableCell>{sreturn.customerName}</TableCell>
                 <TableCell>{sreturn.date}</TableCell>
@@ -61,7 +152,13 @@ export default function SalesReturnsPage() {
                   <Badge variant={getStatusVariant(sreturn.status)}>{sreturn.status}</Badge>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center h-24">
+                  No sales returns found.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

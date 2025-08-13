@@ -1,16 +1,68 @@
+
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { purchaseReturns, formatCurrency } from '@/lib/data';
+import { purchaseReturns as allPurchaseReturns, formatCurrency, parties } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import type { PurchaseReturn } from '@/types';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import type { DateRange } from 'react-day-picker';
+import { parse, isWithinInterval, startOfDay } from 'date-fns';
+
 
 export default function PurchaseReturnsPage() {
+  const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>([]);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [supplierFilter, setSupplierFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    // This timeout is to ensure we avoid hydration errors
+    setTimeout(() => {
+        setPurchaseReturns(allPurchaseReturns);
+    }, 0);
+  }, []);
+
+  const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), []);
+  
+  const filteredPurchaseReturns = useMemo(() => {
+    return purchaseReturns.filter(preturn => {
+      // Date filter
+      if (dateRange?.from) {
+        const returnDate = parse(preturn.date, 'dd/MM/yyyy', new Date());
+        const toDate = dateRange.to || dateRange.from;
+        if (!isWithinInterval(returnDate, { start: startOfDay(dateRange.from), end: startOfDay(toDate) })) {
+          return false;
+        }
+      }
+
+      // Supplier filter
+      if (supplierFilter !== 'all' && preturn.supplierId !== supplierFilter) {
+        return false;
+      }
+
+      // Status filter
+      if (statusFilter !== 'all' && preturn.status !== statusFilter) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [purchaseReturns, dateRange, supplierFilter, statusFilter]);
+  
+  const clearFilters = () => {
+    setDateRange(undefined);
+    setSupplierFilter('all');
+    setStatusFilter('all');
+  };
+
   const getStatusVariant = (status: PurchaseReturn['status']) => {
     switch (status) {
       case 'Returned': return 'default';
@@ -18,6 +70,9 @@ export default function PurchaseReturnsPage() {
       default: return 'outline';
     }
   };
+  
+  const hasActiveFilters = dateRange || supplierFilter !== 'all' || statusFilter !== 'all';
+
 
   return (
     <Card>
@@ -31,6 +86,46 @@ export default function PurchaseReturnsPage() {
         </Button>
       </CardHeader>
       <CardContent>
+         <div className="mb-4 p-4 border rounded-lg bg-muted/50">
+            <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                    <Label>Filter by Date</Label>
+                    <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
+                </div>
+                <div className="flex-1 md:flex-none md:w-56">
+                    <Label>Filter by Supplier</Label>
+                    <Select value={supplierFilter} onValueChange={setSupplierFilter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All Suppliers" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Suppliers</SelectItem>
+                            {suppliers.map(supplier => (
+                                <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="flex-1 md:flex-none md:w-48">
+                    <Label>Filter by Status</Label>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All Statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Statuses</SelectItem>
+                            <SelectItem value="Returned">Returned</SelectItem>
+                            <SelectItem value="Pending">Pending</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                {hasActiveFilters &&
+                    <div className="flex items-end">
+                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                    </div>
+                }
+            </div>
+        </div>
         <Table>
           <TableHeader>
             <TableRow>
@@ -43,9 +138,13 @@ export default function PurchaseReturnsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {purchaseReturns.map((preturn) => (
+            {filteredPurchaseReturns.length > 0 ? filteredPurchaseReturns.map((preturn) => (
               <TableRow key={preturn.id}>
-                <TableCell className="font-medium">{preturn.returnNumber}</TableCell>
+                <TableCell className="font-medium">
+                  <Link href={`/purchase-returns/add?returnNumber=${preturn.returnNumber}`} className="text-primary hover:underline">
+                    {preturn.returnNumber}
+                  </Link>
+                </TableCell>
                 <TableCell>{preturn.purchaseNumber}</TableCell>
                 <TableCell>{preturn.supplierName}</TableCell>
                 <TableCell>{preturn.date}</TableCell>
@@ -54,7 +153,13 @@ export default function PurchaseReturnsPage() {
                   <Badge variant={getStatusVariant(preturn.status)}>{preturn.status}</Badge>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center h-24">
+                  No purchase returns found.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

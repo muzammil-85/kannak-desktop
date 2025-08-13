@@ -1,7 +1,8 @@
+
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,8 +15,9 @@ import type { Item, Invoice } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export default function AddSalesReturnPage() {
+function AddSalesReturnForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [returnNumber, setReturnNumber] = useState('');
   const [invoiceId, setInvoiceId] = useState<string>('');
@@ -23,24 +25,39 @@ export default function AddSalesReturnPage() {
   const [returnedItems, setReturnedItems] = useState<{ itemId: string; name: string; quantity: number; price: number; maxQuantity: number }[]>([]);
   
   useEffect(() => {
-    const latest = existingSalesReturns.reduce((latest, sr) => {
-        const num = parseInt(sr.returnNumber.split('-')[1]);
-        return num > latest ? num : latest;
-    }, 0);
-    const nextReturnNumber = `SR-${(latest + 1).toString().padStart(3, '0')}`;
-    setReturnNumber(nextReturnNumber);
-  }, []);
+    const returnNumberParam = searchParams.get('returnNumber');
+    const existingReturn = existingSalesReturns.find(sr => sr.returnNumber === returnNumberParam);
+    
+    if (existingReturn) {
+        setReturnNumber(existingReturn.returnNumber);
+        const originalInvoice = invoices.find(inv => inv.invoiceNumber === existingReturn.invoiceNumber);
+        if(originalInvoice) {
+            setInvoiceId(originalInvoice.id);
+            handleInvoiceChange(originalInvoice.id, existingReturn.items.map(i => ({...i, name: items.find(item => item.id === i.itemId)?.name || ''})));
+        }
 
-  const handleInvoiceChange = (selectedInvoiceId: string) => {
+    } else {
+        const latest = existingSalesReturns.reduce((latest, sr) => {
+            const num = parseInt(sr.returnNumber.split('-')[1]);
+            return num > latest ? num : latest;
+        }, 0);
+        const nextReturnNumber = `SR-${(latest + 1).toString().padStart(3, '0')}`;
+        setReturnNumber(nextReturnNumber);
+    }
+  }, [searchParams]);
+
+  const handleInvoiceChange = (selectedInvoiceId: string, prefilledItems:any[] = []) => {
     setInvoiceId(selectedInvoiceId);
     const invoice = invoices.find(inv => inv.id === selectedInvoiceId);
     if (invoice) {
         const itemsWithMaxQty = invoice.items.map(item => {
             const itemDetails = items.find(i => i.id === item.itemId);
+            const returnedItem = prefilledItems.find(pi => pi.itemId === item.itemId);
+
             return {
                 itemId: item.itemId,
                 name: itemDetails?.name || 'Unknown Item',
-                quantity: 0, // Default to 0, user will input returned quantity
+                quantity: returnedItem ? returnedItem.quantity : 0, 
                 price: item.price,
                 maxQuantity: item.quantity
             };
@@ -100,7 +117,7 @@ export default function AddSalesReturnPage() {
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="invoice-select">Select Invoice to Return</Label>
-                 <Select onValueChange={handleInvoiceChange}>
+                 <Select value={invoiceId} onValueChange={handleInvoiceChange}>
                     <SelectTrigger id="invoice-select">
                         <SelectValue placeholder="Select an invoice" />
                     </SelectTrigger>
@@ -178,4 +195,12 @@ export default function AddSalesReturnPage() {
       </CardFooter>
     </Card>
   );
+}
+
+export default function AddSalesReturnPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <AddSalesReturnForm />
+        </Suspense>
+    )
 }
