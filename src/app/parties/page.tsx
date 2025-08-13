@@ -1,5 +1,7 @@
+
 "use client";
 
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 
 export default function PartiesPage() {
+  const [activeTab, setActiveTab] = useState('customers');
   const customers = parties.filter((p) => p.type === 'customer');
   const suppliers = parties.filter((p) => p.type === 'supplier');
 
@@ -76,7 +79,7 @@ export default function PartiesPage() {
   )
 
   return (
-    <Tabs defaultValue="customers">
+    <Tabs defaultValue="customers" value={activeTab} onValueChange={setActiveTab}>
       <div className="flex items-center justify-between mb-4">
         <TabsList>
           <TabsTrigger value="customers">
@@ -89,7 +92,7 @@ export default function PartiesPage() {
           </TabsTrigger>
         </TabsList>
         <Button asChild>
-          <Link href="/parties/add">
+          <Link href={`/parties/add?type=${activeTab}`}>
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Party
           </Link>

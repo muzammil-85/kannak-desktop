@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -10,15 +10,28 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 
-export default function AddPartyPage() {
+function AddPartyForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
+  
+  const partyTypeParam = searchParams.get('type');
+
   const [name, setName] = useState('');
-  const [type, setType] = useState<'customer' | 'supplier'>('customer');
+  const [type, setType] = useState<'customer' | 'supplier'>(partyTypeParam === 'suppliers' ? 'supplier' : 'customer');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [openingBalance, setOpeningBalance] = useState('');
   const [balanceType, setBalanceType] = useState<'receivable' | 'payable'>('receivable');
+
+  useEffect(() => {
+    const typeParam = searchParams.get('type');
+    if (typeParam === 'customers') {
+      setType('customer');
+    } else if (typeParam === 'suppliers') {
+      setType('supplier');
+    }
+  }, [searchParams]);
 
   const handleSaveParty = () => {
     if (!name || !phone) {
@@ -89,4 +102,13 @@ export default function AddPartyPage() {
       </CardFooter>
     </Card>
   );
+}
+
+
+export default function AddPartyPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <AddPartyForm />
+        </Suspense>
+    )
 }
