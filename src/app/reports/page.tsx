@@ -54,7 +54,7 @@ function ReportsContent() {
 
         return dateFilterPassed && customerFilterPassed;
     });
-  }, [invoices, dateRange, customerFilter]);
+  }, [dateRange, customerFilter]);
 
 
   const handleExport = () => {
