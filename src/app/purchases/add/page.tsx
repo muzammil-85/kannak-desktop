@@ -156,7 +156,8 @@ export default function AddPurchasePage() {
   
   const handleItemQuantityChange = (index: number, value: string) => {
     const newItems = [...purchaseItems];
-    newItems[index].quantity = parseInt(value, 10) || 0;
+    const quantity = parseInt(value, 10) || 0;
+    newItems[index].quantity = quantity >= 0 ? quantity : 0;
     setPurchaseItems(newItems);
   }
 
@@ -283,6 +284,7 @@ export default function AddPurchasePage() {
                     <TableCell>
                       <Input 
                         type="number" 
+                        min="0"
                         value={item.quantity} 
                         onChange={(e) => handleItemQuantityChange(index, e.target.value)}
                       />

@@ -163,7 +163,8 @@ export default function AddInvoicePage() {
   
   const handleItemQuantityChange = (index: number, value: string) => {
     const newItems = [...invoiceItems];
-    newItems[index].quantity = parseInt(value, 10) || 0;
+    const quantity = parseInt(value, 10) || 0;
+    newItems[index].quantity = quantity >= 0 ? quantity : 0;
     setInvoiceItems(newItems);
   }
 
@@ -293,6 +294,7 @@ export default function AddInvoicePage() {
                     <TableCell>
                       <Input 
                         type="number" 
+                        min="0"
                         value={item.quantity} 
                         onChange={(e) => handleItemQuantityChange(index, e.target.value)}
                       />
