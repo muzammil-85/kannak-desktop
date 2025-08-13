@@ -19,7 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
-import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore } from 'date-fns';
+import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore, startOfDay } from 'date-fns';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -78,7 +78,9 @@ function ReportsContent() {
     if (!dateRange?.from) return items;
     return items.filter(item => {
         const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
-        return !dateRange || (dateRange.from && dateRange.to && itemDate >= dateRange.from && itemDate <= dateRange.to);
+        // If only `from` is selected, treat it as a single day selection.
+        const toDate = dateRange.to || dateRange.from;
+        return isWithinInterval(itemDate, { start: startOfDay(dateRange.from), end: startOfDay(toDate) });
     });
   }
 
@@ -107,9 +109,9 @@ function ReportsContent() {
   }, [dateRange, expenseCategoryFilter]);
   
   const daybookTransactions = useMemo(() => {
-      const sales = filteredSales.map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
-      const pur = filteredPurchases.map(p => ({...p, type: 'Purchase', doc: p.purchaseNumber, party: p.supplierName}));
-      const exp = filteredExpenses.map(e => ({...e, type: 'Expense', doc: '', party: e.description}));
+      const sales = filterByDate(invoices).map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
+      const pur = filterByDate(purchases).map(p => ({...p, type: 'Purchase', doc: p.purchaseNumber, party: p.supplierName}));
+      const exp = filterByDate(expenses).map(e => ({...e, type: 'Expense', doc: '', party: e.description}));
       
       let combined = [...sales, ...pur, ...exp];
       
@@ -118,14 +120,14 @@ function ReportsContent() {
       }
       
       return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
-  }, [filteredSales, filteredPurchases, filteredExpenses, daybookTypeFilter]);
+  }, [dateRange, daybookTypeFilter]);
   
     const daybookSummary = useMemo(() => {
     if (!dateRange?.from) {
       return { openingBalance: 0, closingBalance: 0 };
     }
 
-    const startDate = dateRange.from;
+    const startDate = startOfDay(dateRange.from);
 
     const getBalanceBeforeDate = (date: Date) => {
       const salesBefore = invoices
@@ -142,14 +144,14 @@ function ReportsContent() {
 
     const openingBalance = getBalanceBeforeDate(startDate);
     
-    const salesInRange = filteredSales.reduce((sum, i) => sum + i.amount, 0);
-    const purchasesInRange = filteredPurchases.reduce((sum, p) => sum + p.amount, 0);
-    const expensesInRange = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const salesInRange = daybookTransactions.filter(t => t.type === 'Sale').reduce((sum, i) => sum + i.amount, 0);
+    const purchasesInRange = daybookTransactions.filter(t => t.type === 'Purchase').reduce((sum, p) => sum + p.amount, 0);
+    const expensesInRange = daybookTransactions.filter(t => t.type === 'Expense').reduce((sum, e) => sum + e.amount, 0);
 
     const closingBalance = openingBalance + salesInRange - purchasesInRange - expensesInRange;
 
     return { openingBalance, closingBalance };
-  }, [dateRange, filteredSales, filteredPurchases, filteredExpenses]);
+  }, [dateRange, daybookTransactions]);
 
   const handleExport = () => {
     let csvContent = '';
