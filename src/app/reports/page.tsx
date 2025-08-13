@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { invoices, purchases, expenses, formatCurrency, parties, expenseCategories as allExpenseCategories } from '@/lib/data';
-import { FileDown, BarChart2 } from 'lucide-react';
+import { FileDown, BarChart2, TrendingUp, TrendingDown, DollarSign, ShoppingCart } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,7 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
-import { parse } from 'date-fns';
+import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval } from 'date-fns';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -48,6 +48,30 @@ function ReportsContent() {
       setActiveTab(type);
     }
   }, [searchParams]);
+  
+  const monthlySummary = useMemo(() => {
+    const now = new Date();
+    const thisMonthStart = startOfMonth(now);
+    const thisMonthEnd = endOfMonth(now);
+    const lastMonthStart = startOfMonth(subMonths(now, 1));
+    const lastMonthEnd = endOfMonth(subMonths(now, 1));
+
+    const calculateTotal = (items: any[], startDate: Date, endDate: Date) => {
+        return items.filter(item => {
+            const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
+            return isWithinInterval(itemDate, { start: startDate, end: endDate });
+        }).reduce((sum, item) => sum + item.amount, 0);
+    }
+
+    return {
+        salesThisMonth: calculateTotal(invoices, thisMonthStart, thisMonthEnd),
+        salesLastMonth: calculateTotal(invoices, lastMonthStart, lastMonthEnd),
+        purchasesThisMonth: calculateTotal(purchases, thisMonthStart, thisMonthEnd),
+        purchasesLastMonth: calculateTotal(purchases, lastMonthStart, lastMonthEnd),
+        expensesThisMonth: calculateTotal(expenses, thisMonthStart, thisMonthEnd),
+        expensesLastMonth: calculateTotal(expenses, lastMonthStart, lastMonthEnd),
+    }
+  }, []);
 
   const filterByDate = (items: any[]) => {
     if (!dateRange?.from) return items;
@@ -141,218 +165,243 @@ function ReportsContent() {
   }
   
   const hasActiveFilters = dateRange || customerFilter !== 'all' || supplierFilter !== 'all' || expenseCategoryFilter !== 'all';
+  
+  const summaryCards = [
+    { title: "This Month's Sales", value: formatCurrency(monthlySummary.salesThisMonth), icon: TrendingUp },
+    { title: "Last Month's Sales", value: formatCurrency(monthlySummary.salesLastMonth), icon: TrendingUp },
+    { title: "This Month's Purchases", value: formatCurrency(monthlySummary.purchasesThisMonth), icon: TrendingDown },
+    { title: "Last Month's Purchases", value: formatCurrency(monthlySummary.purchasesLastMonth), icon: TrendingDown },
+    { title: "This Month's Expenses", value: formatCurrency(monthlySummary.expensesThisMonth), icon: ShoppingCart },
+    { title: "Last Month's Expenses", value: formatCurrency(monthlySummary.expensesLastMonth), icon: ShoppingCart },
+  ];
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab}>
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 gap-4">
-        <TabsList>
-          {reportTabs.map(tab => (
-            <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
-          ))}
-        </TabsList>
-        <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button>
-                <FileDown className="mr-2 h-4 w-4" />
-                Export
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={handleExport}>Export as CSV</DropdownMenuItem>
-              <DropdownMenuItem disabled>Export as PDF</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+    <div className="space-y-6">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {summaryCards.slice(0, 6).map((stat) => (
+              <Card key={stat.title}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                  <stat.icon className="h-5 w-5 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stat.value}</div>
+                </CardContent>
+              </Card>
+            ))}
         </div>
-      </div>
 
-       <Card className="mb-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 gap-4">
+            <TabsList>
+            {reportTabs.map(tab => (
+                <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
+            ))}
+            </TabsList>
+            <div className="flex items-center gap-2">
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                <Button>
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Export
+                </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                <DropdownMenuItem onClick={handleExport}>Export as CSV</DropdownMenuItem>
+                <DropdownMenuItem disabled>Export as PDF</DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            </div>
+        </div>
+
+        <Card className="mb-4">
+                <CardHeader>
+                    <CardTitle className="text-base">Filters</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col md:flex-row gap-4">
+                        <div className="flex-1">
+                            <Label>Filter by Date</Label>
+                            <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
+                        </div>
+                        {activeTab === 'Sales' && (
+                            <div className="flex-1 md:flex-none md:w-56">
+                                <Label>Filter by Customer</Label>
+                                <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Customers" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Customers</SelectItem>
+                                        {customers.map(customer => (
+                                            <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+                        {activeTab === 'Purchases' && (
+                            <div className="flex-1 md:flex-none md:w-56">
+                                <Label>Filter by Supplier</Label>
+                                <Select value={supplierFilter} onValueChange={setSupplierFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Suppliers" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Suppliers</SelectItem>
+                                        {suppliers.map(supplier => (
+                                            <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+                        {activeTab === 'Expenses' && (
+                            <div className="flex-1 md:flex-none md:w-56">
+                                <Label>Filter by Category</Label>
+                                <Select value={expenseCategoryFilter} onValueChange={setExpenseCategoryFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Categories" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Categories</SelectItem>
+                                        {expenseCategories.map(cat => (
+                                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+                        {hasActiveFilters &&
+                            <div className="flex items-end">
+                                <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                            </div>
+                        }
+                    </div>
+                </CardContent>
+            </Card>
+
+        <Card>
             <CardHeader>
-                <CardTitle className="text-base">Filters</CardTitle>
+            <CardTitle className="flex items-center">
+                <BarChart2 className="mr-2 h-5 w-5" />
+                {activeTab} Report
+            </CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1">
-                        <Label>Filter by Date</Label>
-                        <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
-                    </div>
+            <TabsContent value="Sales">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Invoice #</TableHead>
+                            <TableHead>Customer</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredSales.map((invoice) => (
+                            <TableRow key={invoice.id}>
+                                <TableCell>{invoice.invoiceNumber}</TableCell>
+                                <TableCell>{invoice.customerName}</TableCell>
+                                <TableCell>{invoice.date}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(invoice.amount)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TabsContent>
+            <TabsContent value="Purchases">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Purchase #</TableHead>
+                            <TableHead>Supplier</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredPurchases.map((purchase) => (
+                            <TableRow key={purchase.id}>
+                                <TableCell>{purchase.purchaseNumber}</TableCell>
+                                <TableCell>{purchase.supplierName}</TableCell>
+                                <TableCell>{purchase.date}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(purchase.amount)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TabsContent>
+            <TabsContent value="Expenses">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Description</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredExpenses.map((expense) => (
+                            <TableRow key={expense.id}>
+                                <TableCell>{expense.date}</TableCell>
+                                <TableCell>{expense.description}</TableCell>
+                                <TableCell>{expense.category}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TabsContent>
+            <TabsContent value="Daybook">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead>Doc #</TableHead>
+                            <TableHead>Party/Description</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {daybookTransactions.map((tx, index) => (
+                            <TableRow key={index}>
+                                <TableCell>{tx.date}</TableCell>
+                                <TableCell>{tx.type}</TableCell>
+                                <TableCell>{tx.doc}</TableCell>
+                                <TableCell>{tx.party}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TabsContent>
+            </CardContent>
+            <CardFooter>
+                <div className="flex w-full justify-end">
                     {activeTab === 'Sales' && (
-                        <div className="flex-1 md:flex-none md:w-56">
-                            <Label>Filter by Customer</Label>
-                            <Select value={customerFilter} onValueChange={setCustomerFilter}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="All Customers" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Customers</SelectItem>
-                                    {customers.map(customer => (
-                                        <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                        <div className="text-lg font-semibold">
+                            Total Sales: {formatCurrency(totalSales)}
                         </div>
                     )}
                     {activeTab === 'Purchases' && (
-                        <div className="flex-1 md:flex-none md:w-56">
-                            <Label>Filter by Supplier</Label>
-                            <Select value={supplierFilter} onValueChange={setSupplierFilter}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="All Suppliers" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Suppliers</SelectItem>
-                                    {suppliers.map(supplier => (
-                                        <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                        <div className="text-lg font-semibold">
+                            Total Purchases: {formatCurrency(totalPurchases)}
                         </div>
                     )}
                     {activeTab === 'Expenses' && (
-                        <div className="flex-1 md:flex-none md:w-56">
-                            <Label>Filter by Category</Label>
-                            <Select value={expenseCategoryFilter} onValueChange={setExpenseCategoryFilter}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="All Categories" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Categories</SelectItem>
-                                    {expenseCategories.map(cat => (
-                                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                        <div className="text-lg font-semibold">
+                            Total Expenses: {formatCurrency(totalExpenses)}
                         </div>
                     )}
-                    {hasActiveFilters &&
-                        <div className="flex items-end">
-                            <Button variant="outline" onClick={clearFilters}>Clear</Button>
-                        </div>
-                    }
                 </div>
-            </CardContent>
+            </CardFooter>
         </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-             <BarChart2 className="mr-2 h-5 w-5" />
-            {activeTab} Report
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <TabsContent value="Sales">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Invoice #</TableHead>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {filteredSales.map((invoice) => (
-                        <TableRow key={invoice.id}>
-                            <TableCell>{invoice.invoiceNumber}</TableCell>
-                            <TableCell>{invoice.customerName}</TableCell>
-                            <TableCell>{invoice.date}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(invoice.amount)}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-          </TabsContent>
-          <TabsContent value="Purchases">
-             <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Purchase #</TableHead>
-                        <TableHead>Supplier</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {filteredPurchases.map((purchase) => (
-                        <TableRow key={purchase.id}>
-                            <TableCell>{purchase.purchaseNumber}</TableCell>
-                            <TableCell>{purchase.supplierName}</TableCell>
-                            <TableCell>{purchase.date}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(purchase.amount)}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-          </TabsContent>
-          <TabsContent value="Expenses">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {filteredExpenses.map((expense) => (
-                        <TableRow key={expense.id}>
-                            <TableCell>{expense.date}</TableCell>
-                            <TableCell>{expense.description}</TableCell>
-                            <TableCell>{expense.category}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-          </TabsContent>
-          <TabsContent value="Daybook">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Doc #</TableHead>
-                        <TableHead>Party/Description</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {daybookTransactions.map((tx, index) => (
-                         <TableRow key={index}>
-                            <TableCell>{tx.date}</TableCell>
-                            <TableCell>{tx.type}</TableCell>
-                            <TableCell>{tx.doc}</TableCell>
-                            <TableCell>{tx.party}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-          </TabsContent>
-        </CardContent>
-         <CardFooter>
-            <div className="flex w-full justify-end">
-                {activeTab === 'Sales' && (
-                    <div className="text-lg font-semibold">
-                        Total Sales: {formatCurrency(totalSales)}
-                    </div>
-                )}
-                {activeTab === 'Purchases' && (
-                    <div className="text-lg font-semibold">
-                        Total Purchases: {formatCurrency(totalPurchases)}
-                    </div>
-                )}
-                {activeTab === 'Expenses' && (
-                    <div className="text-lg font-semibold">
-                        Total Expenses: {formatCurrency(totalExpenses)}
-                    </div>
-                )}
-            </div>
-        </CardFooter>
-      </Card>
-    </Tabs>
+        </Tabs>
+    </div>
   );
 }
 
