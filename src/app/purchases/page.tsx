@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { purchases, formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
+import Link from 'next/link';
 
 export default function PurchasesPage() {
   const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial') => {
@@ -21,9 +22,11 @@ export default function PurchasesPage() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Purchases</CardTitle>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Purchase
+        <Button asChild>
+          <Link href="/purchases/add">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Purchase
+          </Link>
         </Button>
       </CardHeader>
       <CardContent>

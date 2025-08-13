@@ -1,0 +1,335 @@
+
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
+import { parties, items, formatCurrency, purchases as existingPurchases } from '@/lib/data';
+import { PlusCircle, X } from 'lucide-react';
+import type { Item, Purchase } from '@/types';
+import { useToast } from '@/hooks/use-toast';
+import { parse, format } from 'date-fns';
+
+export default function AddPurchasePage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [purchaseNumber, setPurchaseNumber] = useState('');
+  const [supplier, setSupplier] = useState('');
+  const [supplierName, setSupplierName] = useState('');
+  const [supplierSuggestions, setSupplierSuggestions] = useState<(typeof parties)>([]);
+  const [purchaseDate, setPurchaseDate] = useState<Date | undefined>(new Date());
+  const [purchaseItems, setPurchaseItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
+  const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
+  const [latestPurchaseNum, setLatestPurchaseNum] = useState(0);
+
+  const updatePurchaseDetails = (purNumber: string) => {
+    setPurchaseNumber(purNumber);
+    // This is a simplified logic. In a real app you would fetch this from your backend.
+    const existingPurchase = existingPurchases.find(pur => pur.purchaseNumber.toLowerCase() === purNumber.toLowerCase());
+    
+    if (existingPurchase) {
+        const supplier = parties.find(p => p.name === existingPurchase.supplierName && p.type === 'supplier');
+        if (supplier) {
+            setSupplier(supplier.id);
+            setSupplierName(supplier.name);
+        }
+        
+        setPurchaseDate(parse(existingPurchase.date, 'dd/MM/yyyy', new Date()));
+
+        // In a real app, you would have purchase item details stored with the purchase.
+        // For this demo, we'll clear items as we don't know what they were.
+        setPurchaseItems([]); 
+    } else {
+        // Reset if no existing purchase is found
+        setSupplier('');
+        setSupplierName('');
+        setPurchaseDate(new Date());
+        setPurchaseItems([]);
+    }
+  }
+
+  useEffect(() => {
+    const latest = existingPurchases.reduce((latest, pur) => {
+        const num = parseInt(pur.purchaseNumber.split('-')[1]);
+        return num > latest ? num : latest;
+    }, 0);
+    setLatestPurchaseNum(latest);
+    const nextPurchaseNumber = `PUR-${(latest + 1).toString().padStart(3, '0')}`;
+    updatePurchaseDetails(nextPurchaseNumber);
+  }, []);
+
+  const handlePurchaseNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updatePurchaseDetails(e.target.value);
+  };
+  
+  const handlePurchaseNumberKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    
+    e.preventDefault();
+    const parts = purchaseNumber.split('-');
+    if (parts.length !== 2 || isNaN(parseInt(parts[1]))) return;
+    
+    let currentNum = parseInt(parts[1]);
+    
+    if (e.key === 'ArrowUp') {
+        const nextNum = currentNum + 1;
+        const nextPurchaseExists = existingPurchases.some(pur => pur.purchaseNumber.toLowerCase() === `${parts[0]}-${nextNum.toString().padStart(3, '0')}`.toLowerCase());
+        if (currentNum >= latestPurchaseNum && !nextPurchaseExists) return;
+        currentNum++;
+    } else if (e.key === 'ArrowDown') {
+        if (currentNum > 1) currentNum--;
+    }
+    
+    const newPurchaseNumber = `${parts[0]}-${currentNum.toString().padStart(3, '0')}`;
+    updatePurchaseDetails(newPurchaseNumber);
+  }
+
+  const handleSupplierFocus = () => {
+    if (supplierName.length === 0) {
+        setSupplierSuggestions(parties.filter(p => p.type === 'supplier'));
+    }
+  };
+
+  const handleSupplierChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSupplierName(value);
+    setSupplier('');
+    if (value.length > 0) {
+      const filteredSuppliers = parties.filter(p =>
+        p.type === 'supplier' && p.name.toLowerCase().includes(value.toLowerCase())
+      );
+      setSupplierSuggestions(filteredSuppliers);
+    } else {
+      setSupplierSuggestions(parties.filter(p => p.type === 'supplier'));
+    }
+  };
+
+  const handleSelectSupplier = (selectedParty: typeof parties[0]) => {
+    setSupplier(selectedParty.id);
+    setSupplierName(selectedParty.name);
+    setSupplierSuggestions([]);
+  };
+
+  const handleAddItem = () => {
+    setPurchaseItems([...purchaseItems, { itemId: '', name: '', quantity: 1, price: 0 }]);
+  };
+
+  const handleItemFocus = (index: number) => {
+    if (purchaseItems[index].name.length === 0) {
+        setItemSuggestions({ ...itemSuggestions, [index]: items });
+    }
+  };
+
+  const handleItemTextChange = (index: number, value: string) => {
+    const newItems = [...purchaseItems];
+    newItems[index].name = value;
+    newItems[index].itemId = ''; // Reset itemId if text changes
+    setPurchaseItems(newItems);
+
+    if (value.length > 0) {
+      const filteredItems = items.filter(i =>
+        i.name.toLowerCase().includes(value.toLowerCase())
+      );
+      setItemSuggestions({ ...itemSuggestions, [index]: filteredItems });
+    } else {
+      setItemSuggestions({ ...itemSuggestions, [index]: items });
+    }
+  };
+
+  const handleSelectItem = (index: number, selectedItem: Item) => {
+    const newItems = [...purchaseItems];
+    newItems[index] = {
+      ...newItems[index],
+      itemId: selectedItem.id,
+      name: selectedItem.name,
+      price: selectedItem.price,
+    };
+    setPurchaseItems(newItems);
+    const newItemSuggestions = { ...itemSuggestions };
+    delete newItemSuggestions[index];
+    setItemSuggestions(newItemSuggestions);
+  };
+  
+  const handleItemQuantityChange = (index: number, value: string) => {
+    const newItems = [...purchaseItems];
+    newItems[index].quantity = parseInt(value, 10) || 0;
+    setPurchaseItems(newItems);
+  }
+
+  const handleItemPriceChange = (index: number, value: string) => {
+    const newItems = [...purchaseItems];
+    newItems[index].price = parseFloat(value) || 0;
+    setPurchaseItems(newItems);
+  };
+
+  const handleRemoveItem = (index: number) => {
+    const newItems = purchaseItems.filter((_, i) => i !== index);
+    setPurchaseItems(newItems);
+  };
+
+  const calculateTotal = () => {
+    return purchaseItems.reduce((total, item) => total + (item.quantity * item.price), 0);
+  };
+
+  const handleSavePurchase = () => {
+    if (!supplier) {
+        toast({ variant: 'destructive', title: 'Please select a supplier.' });
+        return;
+    }
+    if (purchaseItems.length === 0 || purchaseItems.some(item => !item.itemId || item.quantity <= 0)) {
+        toast({ variant: 'destructive', title: 'Please add at least one valid item.' });
+        return;
+    }
+    
+    toast({ title: 'Purchase Saved', description: 'Your new purchase has been created successfully.' });
+    router.push('/purchases');
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Create Purchase</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-6">
+        <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid gap-2">
+                <Label htmlFor="purchase-number">Purchase #</Label>
+                <Input id="purchase-number" value={purchaseNumber} onChange={handlePurchaseNumberChange} onKeyDown={handlePurchaseNumberKeyDown} placeholder="e.g. PUR-003" />
+            </div>
+          <div className="grid gap-2 relative">
+            <Label htmlFor="supplier">Supplier</Label>
+            <Input
+              id="supplier"
+              value={supplierName}
+              onChange={handleSupplierChange}
+              onFocus={handleSupplierFocus}
+              onBlur={() => setTimeout(() => setSupplierSuggestions([]), 150)}
+              placeholder="Type to search for a supplier"
+              autoComplete="off"
+            />
+            {supplierSuggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-card border rounded-md shadow-lg">
+                <ul className="py-1">
+                  {supplierSuggestions.map(s => (
+                    <li
+                      key={s.id}
+                      className="px-3 py-2 cursor-pointer hover:bg-accent"
+                      onClick={() => handleSelectSupplier(s)}
+                    >
+                      {s.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="purchase-date">Purchase Date</Label>
+            <DatePicker date={purchaseDate} setDate={setPurchaseDate} />
+          </div>
+        </div>
+
+        <div>
+            <div className="flex justify-between items-center mb-2">
+                <h3 className="font-semibold">Items</h3>
+                <Button variant="outline" size="sm" onClick={handleAddItem}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Item
+                </Button>
+            </div>
+          <div className="overflow-visible">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Item</TableHead>
+                  <TableHead className="w-[100px]">Qty</TableHead>
+                  <TableHead className="w-[120px] text-right">Price</TableHead>
+                  <TableHead className="w-[120px] text-right">Total</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {purchaseItems.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="relative">
+                      <Input
+                        placeholder="Type to search an item"
+                        value={item.name}
+                        onChange={(e) => handleItemTextChange(index, e.target.value)}
+                        onFocus={() => handleItemFocus(index)}
+                        onBlur={() => setTimeout(() => setItemSuggestions(prev => ({...prev, [index]: []})), 150)}
+                        autoComplete="off"
+                      />
+                      {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
+                         <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
+                           <ul className="py-1 max-h-48 overflow-y-auto">
+                             {itemSuggestions[index].map(i => (
+                               <li
+                                 key={i.id}
+                                 className="px-3 py-2 cursor-pointer hover:bg-accent"
+                                 onClick={() => handleSelectItem(index, i)}
+                               >
+                                 {i.name}
+                               </li>
+                             ))}
+                           </ul>
+                         </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Input 
+                        type="number" 
+                        value={item.quantity} 
+                        onChange={(e) => handleItemQuantityChange(index, e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                          type="number"
+                          value={item.price}
+                          onChange={(e) => handleItemPriceChange(index, e.target.value)}
+                          className="text-right"
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
+                          <X className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+            <div className="w-full max-w-xs space-y-2">
+                <div className="flex justify-between">
+                    <span>Subtotal</span>
+                    <span>{formatCurrency(calculateTotal())}</span>
+                </div>
+                <div className="flex justify-between">
+                    <span>Tax (GST 18%)</span>
+                    <span>{formatCurrency(calculateTotal() * 0.18)}</span>
+                </div>
+                <div className="flex justify-between font-bold text-lg">
+                    <span>Total</span>
+                    <span>{formatCurrency(calculateTotal() * 1.18)}</span>
+                </div>
+            </div>
+        </div>
+      </CardContent>
+      <CardFooter className="flex justify-end gap-2">
+        <Button variant="outline" onClick={() => router.push('/purchases')}>Cancel</Button>
+        <Button onClick={handleSavePurchase}>Save Purchase</Button>
+      </CardFooter>
+    </Card>
+  );
+}
