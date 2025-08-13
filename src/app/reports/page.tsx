@@ -1,14 +1,14 @@
 
 "use client";
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { invoices, purchases, expenses, formatCurrency } from '@/lib/data';
+import { invoices, purchases, expenses, formatCurrency, parties } from '@/lib/data';
 import { FileDown, BarChart2 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -16,6 +16,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import type { DateRange } from 'react-day-picker';
+import { parse } from 'date-fns';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -27,6 +31,12 @@ const reportTabs = [
 function ReportsContent() {
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('type') || 'Sales');
+  
+  // State for filters
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [customerFilter, setCustomerFilter] = useState('all');
+
+  const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
 
   useEffect(() => {
     const type = searchParams.get('type');
@@ -35,13 +45,25 @@ function ReportsContent() {
     }
   }, [searchParams]);
 
+  const filteredSales = useMemo(() => {
+    return invoices.filter(invoice => {
+        const invoiceDate = parse(invoice.date, 'dd/MM/yyyy', new Date());
+        
+        const dateFilterPassed = !dateRange || (dateRange.from && dateRange.to && invoiceDate >= dateRange.from && invoiceDate <= dateRange.to);
+        const customerFilterPassed = customerFilter === 'all' || invoice.customerId === customerFilter;
+
+        return dateFilterPassed && customerFilterPassed;
+    });
+  }, [invoices, dateRange, customerFilter]);
+
+
   const handleExport = () => {
     let csvContent = '';
     let fileName = `${activeTab.toLowerCase()}_report.csv`;
     
     if (activeTab === 'Sales') {
       csvContent = "Invoice #,Customer,Date,Amount\n" + 
-                   invoices.map(i => `${i.invoiceNumber},"${i.customerName}",${i.date},${i.amount}`).join("\n");
+                   filteredSales.map(i => `${i.invoiceNumber},"${i.customerName}",${i.date},${i.amount}`).join("\n");
     } else if (activeTab === 'Purchases') {
       csvContent = "Purchase #,Supplier,Date,Amount\n" +
                    purchases.map(p => `${p.purchaseNumber},"${p.supplierName}",${p.date},${p.amount}`).join("\n");
@@ -49,7 +71,6 @@ function ReportsContent() {
       csvContent = "Date,Description,Category,Amount\n" +
                    expenses.map(e => `${e.date},"${e.description}","${e.category}",${e.amount}`).join("\n");
     } else {
-        // For Daybook or other tabs, maybe export an empty file or a message
         console.log("Export not implemented for this tab yet.");
         return;
     }
@@ -64,18 +85,21 @@ function ReportsContent() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
+  
+  const clearFilters = () => {
+      setDateRange(undefined);
+      setCustomerFilter('all');
+  }
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab}>
-      <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 gap-4">
         <TabsList>
           {reportTabs.map(tab => (
             <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
           ))}
         </TabsList>
         <div className="flex items-center gap-2">
-           {/* DateRangePicker can be implemented here */}
-           <Button variant="outline">This Month</Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button>
@@ -90,6 +114,40 @@ function ReportsContent() {
           </DropdownMenu>
         </div>
       </div>
+
+       {activeTab === 'Sales' && (
+        <Card className="mb-4">
+            <CardHeader>
+                <CardTitle className="text-base">Filters</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="flex flex-col md:flex-row gap-4">
+                    <div className="flex-1">
+                        <Label>Filter by Date</Label>
+                        <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
+                    </div>
+                    <div className="flex-1 md:flex-none md:w-56">
+                        <Label>Filter by Customer</Label>
+                        <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="All Customers" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Customers</SelectItem>
+                                {customers.map(customer => (
+                                    <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="flex items-end">
+                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center">
@@ -109,7 +167,7 @@ function ReportsContent() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {invoices.map((invoice) => (
+                    {filteredSales.map((invoice) => (
                         <TableRow key={invoice.id}>
                             <TableCell>{invoice.invoiceNumber}</TableCell>
                             <TableCell>{invoice.customerName}</TableCell>
