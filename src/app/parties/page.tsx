@@ -1,13 +1,13 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { parties, formatCurrency } from '@/lib/data';
-import { PlusCircle, Users, Building, Phone, Mail, MessageSquare, List } from 'lucide-react';
+import { PlusCircle, Users, Building, Phone, Mail, MessageSquare, List, Search } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,11 +17,22 @@ import {
 import { MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { Input } from '@/components/ui/input';
 
 export default function PartiesPage() {
   const [activeTab, setActiveTab] = useState('customers');
-  const customers = parties.filter((p) => p.type === 'customer');
-  const suppliers = parties.filter((p) => p.type === 'supplier');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredParties = useMemo(() => {
+    return parties.filter(party => 
+        party.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        party.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        party.email.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [searchQuery]);
+
+  const customers = filteredParties.filter((p) => p.type === 'customer');
+  const suppliers = filteredParties.filter((p) => p.type === 'supplier');
 
   const PartyActions = ({ party }: { party: typeof parties[0] }) => (
     <DropdownMenu>
@@ -67,7 +78,7 @@ export default function PartiesPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((party) => (
+          {data.length > 0 ? data.map((party) => (
             <TableRow key={party.id}>
               <TableCell className="font-medium">{party.name}</TableCell>
               <TableCell>
@@ -75,22 +86,28 @@ export default function PartiesPage() {
                 <div className="text-sm text-muted-foreground">{party.email}</div>
               </TableCell>
               <TableCell className="text-right">
-                <Badge variant={party.balance > 0 ? 'outline' : 'destructive'}>
-                  {formatCurrency(Math.abs(party.balance))} {party.balance > 0 ? 'Receivable' : 'Payable'}
+                <Badge variant={party.balance >= 0 ? 'outline' : 'destructive'}>
+                  {formatCurrency(Math.abs(party.balance))} {party.balance >= 0 ? 'Receivable' : 'Payable'}
                 </Badge>
               </TableCell>
               <TableCell className="text-right">
                 <PartyActions party={party} />
               </TableCell>
             </TableRow>
-          ))}
+          )) : (
+            <TableRow>
+                <TableCell colSpan={4} className="h-24 text-center">
+                    No parties found.
+                </TableCell>
+            </TableRow>
+          )}
         </TableBody>
       </Table>
   )
 
   return (
     <Tabs defaultValue="customers" value={activeTab} onValueChange={setActiveTab}>
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
         <TabsList>
           <TabsTrigger value="customers">
             <Users className="mr-2 h-4 w-4" />
@@ -101,12 +118,24 @@ export default function PartiesPage() {
             Suppliers
           </TabsTrigger>
         </TabsList>
-        <Button asChild>
-          <Link href={`/parties/add?type=${activeTab}`}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Party
-          </Link>
-        </Button>
+        <div className="w-full md:w-auto flex items-center gap-2">
+            <div className="relative w-full md:w-64">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Search parties..."
+                    className="pl-8"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
+            </div>
+            <Button asChild>
+            <Link href={`/parties/add?type=${activeTab}`}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Party
+            </Link>
+            </Button>
+        </div>
       </div>
       <TabsContent value="customers">
         <Card>
