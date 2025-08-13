@@ -19,7 +19,7 @@ export default function AddItemPage() {
   const [unit, setUnit] = useState('');
   const [stock, setStock] = useState('');
 
-  const existingCategories = [...new Set(items.map(item => item.category))];
+  const [existingCategories, setExistingCategories] = useState([...new Set(items.map(item => item.category))]);
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
 
   const handleCategoryFocus = () => {
@@ -49,6 +49,10 @@ export default function AddItemPage() {
     if (parseFloat(price) < 0 || parseInt(stock, 10) < 0) {
         toast({ variant: 'destructive', title: 'Price and stock cannot be negative.' });
         return;
+    }
+
+    if (!existingCategories.find(c => c.toLowerCase() === category.toLowerCase())) {
+        setExistingCategories([...existingCategories, category]);
     }
 
     // Logic to save the item would go here.
