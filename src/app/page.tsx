@@ -1,19 +1,22 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { lowStockItems, formatCurrency } from "@/lib/data";
-import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown } from "lucide-react";
+import { lowStockItems, formatCurrency, invoices, purchases, expenses } from "@/lib/data";
+import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, BookOpen } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { useMemo } from "react";
+import { parse } from 'date-fns';
 
 
 const quickActions = [
-  { label: "Create Invoice", icon: PlusCircle, href: "/invoices" },
+  { label: "Create Invoice", icon: PlusCircle, href: "/invoices/add" },
   { label: "Add Expense", icon: MinusCircle, href: "/expenses" },
-  { label: "Payment In", icon: TrendingUp, href: "/payments" },
-  { label: "Payment Out", icon: TrendingDown, href: "/payments" },
+  { label: "Add Purchase", icon: ShoppingCart, href: "/purchases/add"},
+  { label: "Daybook", icon: BookOpen, href: "/reports?type=Daybook" },
 ];
 
 const summaryStats = [
@@ -24,6 +27,18 @@ const summaryStats = [
 ];
 
 export default function DashboardPage() {
+
+  const recentTransactions = useMemo(() => {
+    const combined = [
+      ...invoices.map(i => ({ ...i, type: 'Sale', party: i.customerName })),
+      ...purchases.map(p => ({ ...p, type: 'Purchase', party: p.supplierName })),
+      ...expenses.map(e => ({ ...e, type: 'Expense', party: e.description })),
+    ];
+    return combined
+      .sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime())
+      .slice(0, 5);
+  }, []);
+
   return (
     <div className="flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -52,7 +67,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-1">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center">
             <div className="grid gap-2">
@@ -86,6 +101,44 @@ export default function DashboardPage() {
                       <Badge variant="destructive">{item.stock} {item.unit}</Badge>
                     </TableCell>
                     <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+        <Card className="shadow-sm">
+          <CardHeader className="flex flex-row items-center">
+            <div className="grid gap-2">
+                <CardTitle>Recent Transactions</CardTitle>
+                <p className="text-sm text-muted-foreground">A quick look at your latest financial activities.</p>
+            </div>
+            <Button asChild size="sm" className="ml-auto gap-1">
+              <Link href="/reports?type=Daybook">
+                View All
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Party/Description</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recentTransactions.map((tx, index) => (
+                  <TableRow key={index}>
+                     <TableCell>{tx.date}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="capitalize">{tx.type}</Badge>
+                    </TableCell>
+                    <TableCell className="font-medium">{tx.party}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
