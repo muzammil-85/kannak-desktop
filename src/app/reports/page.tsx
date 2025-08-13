@@ -4,7 +4,7 @@
 import React, { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
@@ -65,6 +65,10 @@ function ReportsContent() {
     return filtered;
   }, [dateRange, customerFilter]);
 
+  const totalSales = useMemo(() => {
+    return filteredSales.reduce((total, invoice) => total + invoice.amount, 0);
+  }, [filteredSales]);
+
   const filteredPurchases = useMemo(() => {
     let filtered = filterByDate(purchases);
     if (supplierFilter !== 'all') {
@@ -73,6 +77,10 @@ function ReportsContent() {
     return filtered;
   }, [dateRange, supplierFilter, suppliers]);
 
+  const totalPurchases = useMemo(() => {
+    return filteredPurchases.reduce((total, purchase) => total + purchase.amount, 0);
+  }, [filteredPurchases]);
+
   const filteredExpenses = useMemo(() => {
     let filtered = filterByDate(expenses);
     if (expenseCategoryFilter !== 'all') {
@@ -80,6 +88,10 @@ function ReportsContent() {
     }
     return filtered;
   }, [dateRange, expenseCategoryFilter]);
+
+  const totalExpenses = useMemo(() => {
+    return filteredExpenses.reduce((total, expense) => total + expense.amount, 0);
+  }, [filteredExpenses]);
   
   const daybookTransactions = useMemo(() => {
       const sales = filteredSales.map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
@@ -320,6 +332,25 @@ function ReportsContent() {
             </Table>
           </TabsContent>
         </CardContent>
+         <CardFooter>
+            <div className="flex w-full justify-end">
+                {activeTab === 'Sales' && (
+                    <div className="text-lg font-semibold">
+                        Total Sales: {formatCurrency(totalSales)}
+                    </div>
+                )}
+                {activeTab === 'Purchases' && (
+                    <div className="text-lg font-semibold">
+                        Total Purchases: {formatCurrency(totalPurchases)}
+                    </div>
+                )}
+                {activeTab === 'Expenses' && (
+                    <div className="text-lg font-semibold">
+                        Total Expenses: {formatCurrency(totalExpenses)}
+                    </div>
+                )}
+            </div>
+        </CardFooter>
       </Card>
     </Tabs>
   );
