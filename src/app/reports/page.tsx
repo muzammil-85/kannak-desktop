@@ -19,7 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
-import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval } from 'date-fns';
+import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore } from 'date-fns';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -37,6 +37,7 @@ function ReportsContent() {
   const [customerFilter, setCustomerFilter] = useState('all');
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState('all');
+  const [daybookTypeFilter, setDaybookTypeFilter] = useState('all');
 
   const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
   const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), []);
@@ -89,10 +90,6 @@ function ReportsContent() {
     return filtered;
   }, [dateRange, customerFilter]);
 
-  const totalSales = useMemo(() => {
-    return filteredSales.reduce((total, invoice) => total + invoice.amount, 0);
-  }, [filteredSales]);
-
   const filteredPurchases = useMemo(() => {
     let filtered = filterByDate(purchases);
     if (supplierFilter !== 'all') {
@@ -101,10 +98,6 @@ function ReportsContent() {
     return filtered;
   }, [dateRange, supplierFilter, suppliers]);
 
-  const totalPurchases = useMemo(() => {
-    return filteredPurchases.reduce((total, purchase) => total + purchase.amount, 0);
-  }, [filteredPurchases]);
-
   const filteredExpenses = useMemo(() => {
     let filtered = filterByDate(expenses);
     if (expenseCategoryFilter !== 'all') {
@@ -112,17 +105,51 @@ function ReportsContent() {
     }
     return filtered;
   }, [dateRange, expenseCategoryFilter]);
-
-  const totalExpenses = useMemo(() => {
-    return filteredExpenses.reduce((total, expense) => total + expense.amount, 0);
-  }, [filteredExpenses]);
   
   const daybookTransactions = useMemo(() => {
       const sales = filteredSales.map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
       const pur = filteredPurchases.map(p => ({...p, type: 'Purchase', doc: p.purchaseNumber, party: p.supplierName}));
       const exp = filteredExpenses.map(e => ({...e, type: 'Expense', doc: '', party: e.description}));
-      return [...sales, ...pur, ...exp].sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
-  }, [filteredSales, filteredPurchases, filteredExpenses]);
+      
+      let combined = [...sales, ...pur, ...exp];
+      
+      if (daybookTypeFilter !== 'all') {
+          combined = combined.filter(tx => tx.type.toLowerCase() === daybookTypeFilter.toLowerCase());
+      }
+      
+      return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
+  }, [filteredSales, filteredPurchases, filteredExpenses, daybookTypeFilter]);
+  
+    const daybookSummary = useMemo(() => {
+    if (!dateRange?.from) {
+      return { openingBalance: 0, closingBalance: 0 };
+    }
+
+    const startDate = dateRange.from;
+
+    const getBalanceBeforeDate = (date: Date) => {
+      const salesBefore = invoices
+        .filter(i => isBefore(parse(i.date, 'dd/MM/yyyy', new Date()), date))
+        .reduce((sum, i) => sum + i.amount, 0);
+      const purchasesBefore = purchases
+        .filter(p => isBefore(parse(p.date, 'dd/MM/yyyy', new Date()), date))
+        .reduce((sum, p) => sum + p.amount, 0);
+      const expensesBefore = expenses
+        .filter(e => isBefore(parse(e.date, 'dd/MM/yyyy', new Date()), date))
+        .reduce((sum, e) => sum + e.amount, 0);
+      return salesBefore - purchasesBefore - expensesBefore;
+    };
+
+    const openingBalance = getBalanceBeforeDate(startDate);
+    
+    const salesInRange = filteredSales.reduce((sum, i) => sum + i.amount, 0);
+    const purchasesInRange = filteredPurchases.reduce((sum, p) => sum + p.amount, 0);
+    const expensesInRange = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+    const closingBalance = openingBalance + salesInRange - purchasesInRange - expensesInRange;
+
+    return { openingBalance, closingBalance };
+  }, [dateRange, filteredSales, filteredPurchases, filteredExpenses]);
 
   const handleExport = () => {
     let csvContent = '';
@@ -162,9 +189,10 @@ function ReportsContent() {
       setCustomerFilter('all');
       setSupplierFilter('all');
       setExpenseCategoryFilter('all');
+      setDaybookTypeFilter('all');
   }
   
-  const hasActiveFilters = dateRange || customerFilter !== 'all' || supplierFilter !== 'all' || expenseCategoryFilter !== 'all';
+  const hasActiveFilters = dateRange || customerFilter !== 'all' || supplierFilter !== 'all' || expenseCategoryFilter !== 'all' || daybookTypeFilter !== 'all';
   
   const salesSummaryCards = [
     { title: "This Month's Sales", value: formatCurrency(monthlySummary.salesThisMonth), icon: TrendingUp },
@@ -276,6 +304,22 @@ function ReportsContent() {
                                 </Select>
                             </div>
                         )}
+                        {activeTab === 'Daybook' && (
+                            <div className="flex-1 md:flex-none md:w-56">
+                                <Label>Filter by Type</Label>
+                                <Select value={daybookTypeFilter} onValueChange={setDaybookTypeFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Types" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Types</SelectItem>
+                                        <SelectItem value="Sale">Sale</SelectItem>
+                                        <SelectItem value="Purchase">Purchase</SelectItem>
+                                        <SelectItem value="Expense">Expense</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                         {hasActiveFilters &&
                             <div className="flex items-end">
                                 <Button variant="outline" onClick={clearFilters}>Clear</Button>
@@ -368,7 +412,27 @@ function ReportsContent() {
                     </TableBody>
                 </Table>
             </TabsContent>
-            <TabsContent value="Daybook" className="!mt-0">
+            <TabsContent value="Daybook" className="!mt-0 space-y-4">
+                 {dateRange?.from && (
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-sm font-medium">Opening Balance</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{formatCurrency(daybookSummary.openingBalance)}</div>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-sm font-medium">Closing Balance</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{formatCurrency(daybookSummary.closingBalance)}</div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
                 <Table>
                     <TableHeader>
                         <TableRow>
