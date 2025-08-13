@@ -163,7 +163,8 @@ export default function AddPurchasePage() {
 
   const handleItemPriceChange = (index: number, value: string) => {
     const newItems = [...purchaseItems];
-    newItems[index].price = parseFloat(value) || 0;
+    const price = parseFloat(value) || 0;
+    newItems[index].price = price >= 0 ? price : 0;
     setPurchaseItems(newItems);
   };
 
@@ -295,6 +296,7 @@ export default function AddPurchasePage() {
                           value={item.price}
                           onChange={(e) => handleItemPriceChange(index, e.target.value)}
                           className="text-right"
+                          min="0"
                       />
                     </TableCell>
                     <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>

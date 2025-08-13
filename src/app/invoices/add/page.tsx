@@ -170,7 +170,8 @@ export default function AddInvoicePage() {
 
   const handleItemPriceChange = (index: number, value: string) => {
     const newItems = [...invoiceItems];
-    newItems[index].price = parseFloat(value) || 0;
+    const price = parseFloat(value) || 0;
+    newItems[index].price = price >= 0 ? price : 0;
     setInvoiceItems(newItems);
   };
 
@@ -305,6 +306,7 @@ export default function AddInvoicePage() {
                           value={item.price}
                           onChange={(e) => handleItemPriceChange(index, e.target.value)}
                           className="text-right"
+                          min="0"
                       />
                     </TableCell>
                     <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
