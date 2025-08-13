@@ -293,7 +293,7 @@ function ReportsContent() {
             </CardTitle>
             </CardHeader>
             <CardContent>
-            <TabsContent value="Sales" className="space-y-4">
+            <TabsContent value="Sales" className="space-y-4 !mt-0">
                 <div className="grid gap-6 md:grid-cols-2">
                     {salesSummaryCards.map(stat => <SummaryCard key={stat.title} {...stat} />)}
                 </div>
@@ -318,7 +318,7 @@ function ReportsContent() {
                     </TableBody>
                 </Table>
             </TabsContent>
-            <TabsContent value="Purchases" className="space-y-4">
+            <TabsContent value="Purchases" className="space-y-4 !mt-0">
                  <div className="grid gap-6 md:grid-cols-2">
                     {purchasesSummaryCards.map(stat => <SummaryCard key={stat.title} {...stat} />)}
                 </div>
@@ -343,7 +343,7 @@ function ReportsContent() {
                     </TableBody>
                 </Table>
             </TabsContent>
-            <TabsContent value="Expenses" className="space-y-4">
+            <TabsContent value="Expenses" className="space-y-4 !mt-0">
                 <div className="grid gap-6 md:grid-cols-2">
                     {expensesSummaryCards.map(stat => <SummaryCard key={stat.title} {...stat} />)}
                 </div>
@@ -368,7 +368,7 @@ function ReportsContent() {
                     </TableBody>
                 </Table>
             </TabsContent>
-            <TabsContent value="Daybook">
+            <TabsContent value="Daybook" className="!mt-0">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -393,25 +393,27 @@ function ReportsContent() {
                 </Table>
             </TabsContent>
             </CardContent>
-            <CardFooter>
-                <div className="flex w-full justify-end">
-                    {activeTab === 'Sales' && (
-                        <div className="text-lg font-semibold">
-                            Total Sales: {formatCurrency(totalSales)}
-                        </div>
-                    )}
-                    {activeTab === 'Purchases' && (
-                        <div className="text-lg font-semibold">
-                            Total Purchases: {formatCurrency(totalPurchases)}
-                        </div>
-                    )}
-                    {activeTab === 'Expenses' && (
-                        <div className="text-lg font-semibold">
-                            Total Expenses: {formatCurrency(totalExpenses)}
-                        </div>
-                    )}
-                </div>
-            </CardFooter>
+            { (activeTab === 'Sales' || activeTab === 'Purchases' || activeTab === 'Expenses') &&
+                <CardFooter>
+                    <div className="flex w-full justify-end">
+                        {activeTab === 'Sales' && (
+                            <div className="text-lg font-semibold">
+                                Total Sales: {formatCurrency(totalSales)}
+                            </div>
+                        )}
+                        {activeTab === 'Purchases' && (
+                            <div className="text-lg font-semibold">
+                                Total Purchases: {formatCurrency(totalPurchases)}
+                            </div>
+                        )}
+                        {activeTab === 'Expenses' && (
+                            <div className="text-lg font-semibold">
+                                Total Expenses: {formatCurrency(totalExpenses)}
+                            </div>
+                        )}
+                    </div>
+                </CardFooter>
+            }
         </Card>
         </Tabs>
     </div>
