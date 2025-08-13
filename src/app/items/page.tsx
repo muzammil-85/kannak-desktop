@@ -15,8 +15,29 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
+import type { Item } from '@/types';
 
 export default function ItemsPage() {
+
+  const handleExportCSV = (data: Item[]) => {
+    const csvHeader = "Item Name,Category,Price,Stock,Unit\n";
+    const csvRows = data.map(item => 
+      `"${item.name}","${item.category}",${item.price},${item.stock},"${item.unit}"`
+    ).join("\n");
+    
+    const csvContent = csvHeader + csvRows;
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "items.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Tabs defaultValue="all-items">
       <div className="flex items-center justify-between mb-4">
@@ -46,8 +67,7 @@ export default function ItemsPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem>Export as PDF</DropdownMenuItem>
-              <DropdownMenuItem>Export as XLS</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportCSV(items)}>Export as XLS</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
