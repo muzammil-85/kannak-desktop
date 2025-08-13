@@ -23,7 +23,10 @@ export default function InvoicesPage() {
   const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
-    setInvoices(allInvoices);
+    // This timeout is to ensure we avoid hydration errors
+    setTimeout(() => {
+        setInvoices(allInvoices);
+    }, 0);
   }, []);
 
   const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
@@ -137,7 +140,11 @@ export default function InvoicesPage() {
           <TableBody>
             {filteredInvoices.length > 0 ? filteredInvoices.map((invoice) => (
               <TableRow key={invoice.id}>
-                <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
+                <TableCell className="font-medium">
+                  <Link href={`/invoices/add?invoiceNumber=${invoice.invoiceNumber}`} className="text-primary hover:underline">
+                    {invoice.invoiceNumber}
+                  </Link>
+                </TableCell>
                 <TableCell>{invoice.customerName}</TableCell>
                 <TableCell>{invoice.date}</TableCell>
                 <TableCell className="text-right">{formatCurrency(invoice.amount)}</TableCell>

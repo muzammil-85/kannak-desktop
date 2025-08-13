@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,8 +15,9 @@ import type { Item, Invoice } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 
-export default function AddInvoicePage() {
+function AddInvoiceForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [customer, setCustomer] = useState('');
@@ -60,15 +61,22 @@ export default function AddInvoicePage() {
   }
 
   useEffect(() => {
+    const invoiceNumberParam = searchParams.get('invoiceNumber');
+    
     // Find the highest existing invoice number and suggest the next one.
     const latest = existingInvoices.reduce((latest, inv) => {
         const num = parseInt(inv.invoiceNumber.split('-')[1]);
         return num > latest ? num : latest;
     }, 0);
     setLatestInvoiceNum(latest);
-    const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
-    updateInvoiceDetails(nextInvoiceNumber);
-  }, []);
+
+    if (invoiceNumberParam) {
+      updateInvoiceDetails(invoiceNumberParam);
+    } else {
+      const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
+      updateInvoiceDetails(nextInvoiceNumber);
+    }
+  }, [searchParams]);
 
   const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     updateInvoiceDetails(e.target.value);
@@ -350,4 +358,12 @@ export default function AddInvoicePage() {
       </CardFooter>
     </Card>
   );
+}
+
+export default function AddInvoicePage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <AddInvoiceForm />
+        </Suspense>
+    )
 }
