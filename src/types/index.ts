@@ -5,6 +5,7 @@ export type Item = {
   unit: string;
   stock: number;
   category: string;
+  lowStockAlert?: number;
 };
 
 export type Party = {

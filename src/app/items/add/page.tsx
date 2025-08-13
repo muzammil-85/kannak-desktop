@@ -18,6 +18,7 @@ export default function AddItemPage() {
   const [price, setPrice] = useState('');
   const [unit, setUnit] = useState('');
   const [stock, setStock] = useState('');
+  const [lowStockAlert, setLowStockAlert] = useState('');
 
   const [existingCategories, setExistingCategories] = useState([...new Set(items.map(item => item.category))]);
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
@@ -100,7 +101,7 @@ export default function AddItemPage() {
                  )}
             </div>
         </div>
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-2 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="price">Sale Price</Label>
                 <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" min="0" />
@@ -109,9 +110,15 @@ export default function AddItemPage() {
                 <Label htmlFor="unit">Unit</Label>
                 <Input id="unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g., bag, pcs" />
             </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="stock">Initial Stock</Label>
                 <Input id="stock" type="number" value={stock} onChange={(e) => setStock(e.target.value)} placeholder="0" min="0" />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="low-stock-alert">Low Stock Alert</Label>
+                <Input id="low-stock-alert" type="number" value={lowStockAlert} onChange={(e) => setLowStockAlert(e.target.value)} placeholder="e.g., 10" min="0" />
             </div>
         </div>
       </CardContent>
