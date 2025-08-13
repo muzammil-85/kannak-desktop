@@ -166,31 +166,35 @@ function ReportsContent() {
   
   const hasActiveFilters = dateRange || customerFilter !== 'all' || supplierFilter !== 'all' || expenseCategoryFilter !== 'all';
   
-  const summaryCards = [
+  const salesSummaryCards = [
     { title: "This Month's Sales", value: formatCurrency(monthlySummary.salesThisMonth), icon: TrendingUp },
     { title: "Last Month's Sales", value: formatCurrency(monthlySummary.salesLastMonth), icon: TrendingUp },
+  ];
+
+  const purchasesSummaryCards = [
     { title: "This Month's Purchases", value: formatCurrency(monthlySummary.purchasesThisMonth), icon: TrendingDown },
     { title: "Last Month's Purchases", value: formatCurrency(monthlySummary.purchasesLastMonth), icon: TrendingDown },
+  ];
+  
+  const expensesSummaryCards = [
     { title: "This Month's Expenses", value: formatCurrency(monthlySummary.expensesThisMonth), icon: ShoppingCart },
     { title: "Last Month's Expenses", value: formatCurrency(monthlySummary.expensesLastMonth), icon: ShoppingCart },
   ];
 
+  const SummaryCard = ({ title, value, icon: Icon }: {title: string, value: string, icon: React.ElementType}) => (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className="h-5 w-5 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold">{value}</div>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <div className="space-y-6">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {summaryCards.slice(0, 6).map((stat) => (
-              <Card key={stat.title}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                  <stat.icon className="h-5 w-5 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stat.value}</div>
-                </CardContent>
-              </Card>
-            ))}
-        </div>
-
         <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-4 gap-4">
             <TabsList>
@@ -289,7 +293,10 @@ function ReportsContent() {
             </CardTitle>
             </CardHeader>
             <CardContent>
-            <TabsContent value="Sales">
+            <TabsContent value="Sales" className="space-y-4">
+                <div className="grid gap-6 md:grid-cols-2">
+                    {salesSummaryCards.map(stat => <SummaryCard key={stat.title} {...stat} />)}
+                </div>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -311,7 +318,10 @@ function ReportsContent() {
                     </TableBody>
                 </Table>
             </TabsContent>
-            <TabsContent value="Purchases">
+            <TabsContent value="Purchases" className="space-y-4">
+                 <div className="grid gap-6 md:grid-cols-2">
+                    {purchasesSummaryCards.map(stat => <SummaryCard key={stat.title} {...stat} />)}
+                </div>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -333,7 +343,10 @@ function ReportsContent() {
                     </TableBody>
                 </Table>
             </TabsContent>
-            <TabsContent value="Expenses">
+            <TabsContent value="Expenses" className="space-y-4">
+                <div className="grid gap-6 md:grid-cols-2">
+                    {expensesSummaryCards.map(stat => <SummaryCard key={stat.title} {...stat} />)}
+                </div>
                 <Table>
                     <TableHeader>
                         <TableRow>
