@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,8 +15,9 @@ import type { Item, Purchase } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 
-export default function AddPurchasePage() {
+function AddPurchaseForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [purchaseNumber, setPurchaseNumber] = useState('');
   const [party, setParty] = useState('');
@@ -61,14 +62,22 @@ export default function AddPurchasePage() {
   }
 
   useEffect(() => {
+    const purchaseNumberParam = searchParams.get('purchaseNumber');
+
     const latest = existingPurchases.reduce((latest, pur) => {
         const num = parseInt(pur.purchaseNumber.split('-')[1]);
         return num > latest ? num : latest;
     }, 0);
     setLatestPurchaseNum(latest);
-    const nextPurchaseNumber = `PUR-${(latest + 1).toString().padStart(3, '0')}`;
-    updatePurchaseDetails(nextPurchaseNumber);
-  }, []);
+
+    if (purchaseNumberParam) {
+      updatePurchaseDetails(purchaseNumberParam);
+    } else {
+      const nextPurchaseNumber = `PUR-${(latest + 1).toString().padStart(3, '0')}`;
+      updatePurchaseDetails(nextPurchaseNumber);
+    }
+
+  }, [searchParams]);
 
   const handlePurchaseNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     updatePurchaseDetails(e.target.value);
@@ -347,4 +356,12 @@ export default function AddPurchasePage() {
       </CardFooter>
     </Card>
   );
+}
+
+export default function AddPurchasePage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <AddPurchaseForm />
+        </Suspense>
+    )
 }
