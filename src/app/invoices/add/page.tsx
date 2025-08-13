@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 export default function AddInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [invoiceNumber, setInvoiceNumber] = useState('');
   const [customer, setCustomer] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerSuggestions, setCustomerSuggestions] = useState<(typeof parties)>([]);
@@ -124,7 +125,11 @@ export default function AddInvoicePage() {
         <CardTitle>Create Invoice</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-6">
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid gap-2">
+                <Label htmlFor="invoice-number">Invoice #</Label>
+                <Input id="invoice-number" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} placeholder="e.g. INV-004" />
+            </div>
           <div className="grid gap-2 relative">
             <Label htmlFor="customer">Customer</Label>
             <Input
