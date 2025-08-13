@@ -12,18 +12,6 @@ const teamMembers = [
     avatar: 'https://placehold.co/100x100.png',
     aiHint: 'person portrait',
   },
-  {
-    name: 'Rajesh Kumar',
-    role: 'Lead Developer',
-    avatar: 'https://placehold.co/100x100.png',
-    aiHint: 'person portrait',
-  },
-  {
-    name: 'Priya Sharma',
-    role: 'UI/UX Designer',
-    avatar: 'https://placehold.co/100x100.png',
-    aiHint: 'person portrait',
-  },
 ];
 
 export default function AboutPage() {
@@ -54,10 +42,10 @@ export default function AboutPage() {
         <CardHeader>
           <CardTitle>Meet the Team</CardTitle>
           <CardDescription>
-            The passionate individuals behind Kanak.
+            The passionate individual behind Kanak.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid sm:grid-cols-3 gap-8">
+        <CardContent className="flex justify-center">
           {teamMembers.map((member) => (
             <div key={member.name} className="flex flex-col items-center text-center gap-2">
               <Avatar className="h-24 w-24">
