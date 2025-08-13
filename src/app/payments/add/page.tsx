@@ -12,6 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { parties, formatCurrency } from '@/lib/data';
 import type { Party } from '@/types';
 import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft } from 'lucide-react';
 
 function AddPaymentForm() {
   const router = useRouter();
@@ -88,7 +89,12 @@ function AddPaymentForm() {
   return (
     <Card className="max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle>Add Payment</CardTitle>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+            <ArrowLeft className="h-6 w-6" />
+          </Button>
+          <CardTitle>Add Payment</CardTitle>
+        </div>
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="grid gap-2">

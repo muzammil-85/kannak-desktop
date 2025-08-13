@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft } from 'lucide-react';
 
 function AddPartyForm() {
   const router = useRouter();
@@ -49,7 +50,12 @@ function AddPartyForm() {
   return (
     <Card className="max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle>Add New Party</CardTitle>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+            <ArrowLeft className="h-6 w-6" />
+          </Button>
+          <CardTitle>Add New Party</CardTitle>
+        </div>
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="grid gap-2">

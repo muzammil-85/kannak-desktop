@@ -2,13 +2,13 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
-import { notFound, useParams } from 'next/navigation';
+import { notFound, useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { parties, invoices, purchases, payments, formatCurrency } from '@/lib/data';
 import type { Party, Invoice, Purchase, Payment } from '@/types';
-import { ArrowUpRight, TrendingUp, TrendingDown, FileDown } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, TrendingUp, TrendingDown, FileDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 type CombinedTransaction = (Invoice | Purchase | Payment) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' };
 
 export default function PartyTransactionsPage() {
+  const router = useRouter();
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const party = parties.find(p => p.id === id);
@@ -100,10 +101,17 @@ export default function PartyTransactionsPage() {
     <div className="grid gap-6">
         <Card>
             <CardHeader>
-                <CardTitle>{party.name}</CardTitle>
-                <CardDescription>
-                    {party.type === 'customer' ? 'Customer' : 'Supplier'} | {party.phone} | {party.email}
-                </CardDescription>
+              <div className="flex items-center gap-4">
+                <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                  <ArrowLeft className="h-6 w-6" />
+                </Button>
+                <div>
+                  <CardTitle>{party.name}</CardTitle>
+                  <CardDescription>
+                      {party.type === 'customer' ? 'Customer' : 'Supplier'} | {party.phone} | {party.email}
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
                 <div className="text-2xl font-bold">

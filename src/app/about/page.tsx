@@ -2,8 +2,11 @@
 "use client";
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
 const teamMembers = [
   {
@@ -15,13 +18,20 @@ const teamMembers = [
 ];
 
 export default function AboutPage() {
+  const router = useRouter();
+  
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-8">
-      <div className="grid gap-2 text-center">
-        <h1 className="text-3xl font-bold font-headline">About Kanak</h1>
-        <p className="text-muted-foreground">
-          Simplifying business management for everyone.
-        </p>
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" onClick={() => router.back()}>
+          <ArrowLeft className="h-6 w-6" />
+        </Button>
+        <div className="grid gap-2 text-left">
+          <h1 className="text-3xl font-bold font-headline">About Kanak</h1>
+          <p className="text-muted-foreground">
+            Simplifying business management for everyone.
+          </p>
+        </div>
       </div>
 
       <Card>

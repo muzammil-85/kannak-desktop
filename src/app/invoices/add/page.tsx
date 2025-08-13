@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { parties, items, formatCurrency, invoices as existingInvoices } from '@/lib/data';
-import { PlusCircle, X } from 'lucide-react';
+import { PlusCircle, X, ArrowLeft } from 'lucide-react';
 import type { Item, Invoice } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
@@ -204,7 +204,12 @@ export default function AddInvoicePage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create Invoice</CardTitle>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+            <ArrowLeft className="h-6 w-6" />
+          </Button>
+          <CardTitle>Create Invoice</CardTitle>
+        </div>
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="grid md:grid-cols-3 gap-4">

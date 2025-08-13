@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { parties, items, formatCurrency, purchases as existingPurchases } from '@/lib/data';
-import { PlusCircle, X } from 'lucide-react';
+import { PlusCircle, X, ArrowLeft } from 'lucide-react';
 import type { Item, Purchase } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
@@ -194,7 +194,12 @@ export default function AddPurchasePage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create Purchase</CardTitle>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+            <ArrowLeft className="h-6 w-6" />
+          </Button>
+          <CardTitle>Create Purchase</CardTitle>
+        </div>
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="grid md:grid-cols-3 gap-4">

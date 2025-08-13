@@ -2,16 +2,26 @@
 "use client";
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
 export default function PrivacyPolicyPage() {
+  const router = useRouter();
+
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-8">
-      <div className="grid gap-2 text-center">
-        <h1 className="text-3xl font-bold font-headline">Privacy & Policy</h1>
-        <p className="text-muted-foreground">
-          Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-        </p>
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" onClick={() => router.back()}>
+          <ArrowLeft className="h-6 w-6" />
+        </Button>
+        <div className="grid gap-2 text-left">
+          <h1 className="text-3xl font-bold font-headline">Privacy & Policy</h1>
+          <p className="text-muted-foreground">
+            Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+          </p>
+        </div>
       </div>
 
       <Card>
