@@ -82,6 +82,12 @@ export default function AddInvoicePage() {
     setInvoiceItems(newItems);
   }
 
+  const handleItemPriceChange = (index: number, value: string) => {
+    const newItems = [...invoiceItems];
+    newItems[index].price = parseFloat(value) || 0;
+    setInvoiceItems(newItems);
+  };
+
   const handleRemoveItem = (index: number) => {
     const newItems = invoiceItems.filter((_, i) => i !== index);
     setInvoiceItems(newItems);
@@ -180,7 +186,14 @@ export default function AddInvoicePage() {
                       onChange={(e) => handleItemQuantityChange(index, e.target.value)}
                     />
                   </TableCell>
-                  <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
+                  <TableCell>
+                    <Input
+                        type="number"
+                        value={item.price}
+                        onChange={(e) => handleItemPriceChange(index, e.target.value)}
+                        className="text-right"
+                    />
+                  </TableCell>
                   <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
                   <TableCell>
                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
