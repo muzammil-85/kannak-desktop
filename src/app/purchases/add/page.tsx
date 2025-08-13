@@ -19,9 +19,9 @@ export default function AddPurchasePage() {
   const router = useRouter();
   const { toast } = useToast();
   const [purchaseNumber, setPurchaseNumber] = useState('');
-  const [supplier, setSupplier] = useState('');
-  const [supplierName, setSupplierName] = useState('');
-  const [supplierSuggestions, setSupplierSuggestions] = useState<(typeof parties)>([]);
+  const [party, setParty] = useState('');
+  const [partyName, setPartyName] = useState('');
+  const [partySuggestions, setPartySuggestions] = useState<(typeof parties)>([]);
   const [purchaseDate, setPurchaseDate] = useState<Date | undefined>(new Date());
   const [purchaseItems, setPurchaseItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
@@ -35,8 +35,8 @@ export default function AddPurchasePage() {
     if (existingPurchase) {
         const supplier = parties.find(p => p.name === existingPurchase.supplierName && p.type === 'supplier');
         if (supplier) {
-            setSupplier(supplier.id);
-            setSupplierName(supplier.name);
+            setParty(supplier.id);
+            setPartyName(supplier.name);
         }
         
         setPurchaseDate(parse(existingPurchase.date, 'dd/MM/yyyy', new Date()));
@@ -46,8 +46,8 @@ export default function AddPurchasePage() {
         setPurchaseItems([]); 
     } else {
         // Reset if no existing purchase is found
-        setSupplier('');
-        setSupplierName('');
+        setParty('');
+        setPartyName('');
         setPurchaseDate(new Date());
         setPurchaseItems([]);
     }
@@ -88,30 +88,30 @@ export default function AddPurchasePage() {
     updatePurchaseDetails(newPurchaseNumber);
   }
 
-  const handleSupplierFocus = () => {
-    if (supplierName.length === 0) {
-        setSupplierSuggestions(parties.filter(p => p.type === 'supplier'));
+  const handlePartyFocus = () => {
+    if (partyName.length === 0) {
+        setPartySuggestions(parties.filter(p => p.type === 'supplier'));
     }
   };
 
-  const handleSupplierChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePartyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setSupplierName(value);
-    setSupplier('');
+    setPartyName(value);
+    setParty('');
     if (value.length > 0) {
       const filteredSuppliers = parties.filter(p =>
         p.type === 'supplier' && p.name.toLowerCase().includes(value.toLowerCase())
       );
-      setSupplierSuggestions(filteredSuppliers);
+      setPartySuggestions(filteredSuppliers);
     } else {
-      setSupplierSuggestions(parties.filter(p => p.type === 'supplier'));
+      setPartySuggestions(parties.filter(p => p.type === 'supplier'));
     }
   };
 
-  const handleSelectSupplier = (selectedParty: typeof parties[0]) => {
-    setSupplier(selectedParty.id);
-    setSupplierName(selectedParty.name);
-    setSupplierSuggestions([]);
+  const handleSelectParty = (selectedParty: typeof parties[0]) => {
+    setParty(selectedParty.id);
+    setPartyName(selectedParty.name);
+    setPartySuggestions([]);
   };
 
   const handleAddItem = () => {
@@ -176,8 +176,8 @@ export default function AddPurchasePage() {
   };
 
   const handleSavePurchase = () => {
-    if (!supplier) {
-        toast({ variant: 'destructive', title: 'Please select a supplier.' });
+    if (!party) {
+        toast({ variant: 'destructive', title: 'Please select a party.' });
         return;
     }
     if (purchaseItems.length === 0 || purchaseItems.some(item => !item.itemId || item.quantity <= 0)) {
@@ -201,24 +201,24 @@ export default function AddPurchasePage() {
                 <Input id="purchase-number" value={purchaseNumber} onChange={handlePurchaseNumberChange} onKeyDown={handlePurchaseNumberKeyDown} placeholder="e.g. PUR-003" />
             </div>
           <div className="grid gap-2 relative">
-            <Label htmlFor="supplier">Supplier</Label>
+            <Label htmlFor="party">Party</Label>
             <Input
-              id="supplier"
-              value={supplierName}
-              onChange={handleSupplierChange}
-              onFocus={handleSupplierFocus}
-              onBlur={() => setTimeout(() => setSupplierSuggestions([]), 150)}
+              id="party"
+              value={partyName}
+              onChange={handlePartyChange}
+              onFocus={handlePartyFocus}
+              onBlur={() => setTimeout(() => setPartySuggestions([]), 150)}
               placeholder="Type to search for a supplier"
               autoComplete="off"
             />
-            {supplierSuggestions.length > 0 && (
+            {partySuggestions.length > 0 && (
               <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-card border rounded-md shadow-lg">
                 <ul className="py-1">
-                  {supplierSuggestions.map(s => (
+                  {partySuggestions.map(s => (
                     <li
                       key={s.id}
                       className="px-3 py-2 cursor-pointer hover:bg-accent"
-                      onClick={() => handleSelectSupplier(s)}
+                      onClick={() => handleSelectParty(s)}
                     >
                       {s.name}
                     </li>
