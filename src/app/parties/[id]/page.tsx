@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,6 +17,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import type { DateRange } from 'react-day-picker';
+import { parse } from 'date-fns';
 
 
 type CombinedTransaction = (Invoice | Purchase | Payment) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' };
@@ -25,6 +29,10 @@ export default function PartyTransactionsPage() {
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const party = parties.find(p => p.id === id);
+  
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
   if (!party) {
     notFound();
@@ -34,11 +42,22 @@ export default function PartyTransactionsPage() {
   const partyPurchases = purchases.filter(pur => pur.supplierName === party.name);
   const partyPayments = payments.filter(pay => pay.partyName === party.name);
 
-  const combinedTransactions: CombinedTransaction[] = [
+  const combinedTransactions: CombinedTransaction[] = useMemo(() => [
     ...partyInvoices.map(inv => ({...inv, transactionType: 'Invoice' as const })),
     ...partyPurchases.map(pur => ({...pur, transactionType: 'Purchase' as const })),
     ...partyPayments.map(pay => ({...pay, transactionType: pay.type === 'in' ? 'Payment In' as const : 'Payment Out' as const })),
-  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  ].sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()), [partyInvoices, partyPurchases, partyPayments]);
+
+  const filteredTransactions = useMemo(() => {
+    return combinedTransactions.filter(tx => {
+      const txDate = parse(tx.date, 'dd/MM/yyyy', new Date());
+      const dateFilterPassed = !dateRange || (dateRange.from && dateRange.to && txDate >= dateRange.from && txDate <= dateRange.to);
+      const typeFilterPassed = typeFilter === 'all' || tx.transactionType === typeFilter;
+      const statusFilterPassed = statusFilter === 'all' || ('status' in tx && tx.status === statusFilter) || (statusFilter === 'N/A' && !('status' in tx));
+
+      return dateFilterPassed && typeFilterPassed && statusFilterPassed;
+    });
+  }, [combinedTransactions, dateRange, typeFilter, statusFilter]);
 
   const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial') => {
     switch (status) {
@@ -69,6 +88,12 @@ export default function PartyTransactionsPage() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
+  
+  const clearFilters = () => {
+    setDateRange(undefined);
+    setTypeFilter('all');
+    setStatusFilter('all');
+  }
 
   return (
     <div className="grid gap-6">
@@ -82,8 +107,8 @@ export default function PartyTransactionsPage() {
             <CardContent>
                 <div className="text-2xl font-bold">
                     Balance: {' '}
-                     <span className={party.balance > 0 ? 'text-green-600' : 'text-red-600'}>
-                        {formatCurrency(Math.abs(party.balance))} {party.balance > 0 ? 'Receivable' : 'Payable'}
+                     <span className={party.balance >= 0 ? 'text-green-600' : 'text-red-600'}>
+                        {formatCurrency(Math.abs(party.balance))} {party.balance >= 0 ? 'Receivable' : 'Payable'}
                     </span>
                 </div>
             </CardContent>
@@ -100,11 +125,51 @@ export default function PartyTransactionsPage() {
                     </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
-                    <DropdownMenuItem onClick={() => handleExportCSV(combinedTransactions)}>Export as CSV</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleExportCSV(filteredTransactions)}>Export as CSV</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </CardHeader>
             <CardContent>
+                <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
+                    <div className="flex-1">
+                        <Label>Filter by Date</Label>
+                        <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
+                    </div>
+                    <div className="flex-1 md:flex-none md:w-48">
+                        <Label>Filter by Type</Label>
+                        <Select value={typeFilter} onValueChange={setTypeFilter}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="All Types" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Types</SelectItem>
+                                <SelectItem value="Invoice">Invoice</SelectItem>
+                                <SelectItem value="Purchase">Purchase</SelectItem>
+                                <SelectItem value="Payment In">Payment In</SelectItem>
+                                <SelectItem value="Payment Out">Payment Out</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="flex-1 md:flex-none md:w-48">
+                        <Label>Filter by Status</Label>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="All Statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Statuses</SelectItem>
+                                <SelectItem value="Paid">Paid</SelectItem>
+                                <SelectItem value="Unpaid">Unpaid</SelectItem>
+                                <SelectItem value="Partial">Partial</SelectItem>
+                                <SelectItem value="N/A">N/A</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="flex items-end">
+                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                    </div>
+                </div>
+
                  <Table>
                     <TableHeader>
                         <TableRow>
@@ -116,7 +181,7 @@ export default function PartyTransactionsPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {combinedTransactions.map(tx => (
+                        {filteredTransactions.length > 0 ? filteredTransactions.map(tx => (
                             <TableRow key={`${tx.transactionType}-${tx.id}`}>
                                 <TableCell>{tx.date}</TableCell>
                                 <TableCell>
@@ -141,7 +206,11 @@ export default function PartyTransactionsPage() {
                                     {'status' in tx && tx.status && <Badge variant={getStatusVariant(tx.status)}>{tx.status}</Badge>}
                                 </TableCell>
                             </TableRow>
-                        ))}
+                        )) : (
+                            <TableRow>
+                                <TableCell colSpan={5} className="text-center h-24">No transactions found.</TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                  </Table>
             </CardContent>
@@ -149,3 +218,5 @@ export default function PartyTransactionsPage() {
     </div>
   );
 }
+
+    
