@@ -33,7 +33,7 @@ function ReportsContent() {
   const [activeTab, setActiveTab] = useState(searchParams.get('type') || 'Sales');
   
   // State for filters
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: new Date()});
   const [customerFilter, setCustomerFilter] = useState('all');
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState('all');
@@ -80,7 +80,7 @@ function ReportsContent() {
         const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
         // If only `from` is selected, treat it as a single day selection.
         const toDate = dateRange.to || dateRange.from;
-        return isWithinInterval(itemDate, { start: startOfDay(dateRange.from), end: startOfDay(toDate) });
+        return isWithinInterval(itemDate, { start: startOfDay(dateRange.from as Date), end: startOfDay(toDate) });
     });
   }
 
