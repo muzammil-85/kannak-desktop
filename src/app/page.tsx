@@ -8,7 +8,7 @@ import { lowStockItems, formatCurrency, invoices, purchases, expenses } from "@/
 import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, BookOpen } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { parse } from 'date-fns';
 
 
@@ -27,16 +27,18 @@ const summaryStats = [
 ];
 
 export default function DashboardPage() {
+  const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
 
-  const recentTransactions = useMemo(() => {
+  useEffect(() => {
     const combined = [
       ...invoices.map(i => ({ ...i, type: 'Sale', party: i.customerName })),
       ...purchases.map(p => ({ ...p, type: 'Purchase', party: p.supplierName })),
       ...expenses.map(e => ({ ...e, type: 'Expense', party: e.description })),
     ];
-    return combined
+    const sorted = combined
       .sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime())
       .slice(0, 5);
+    setRecentTransactions(sorted);
   }, []);
 
   return (
