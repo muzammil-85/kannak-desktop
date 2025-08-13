@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { invoices, formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
+import Link from 'next/link';
 
 export default function InvoicesPage() {
   const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial') => {
@@ -22,9 +23,11 @@ export default function InvoicesPage() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Sales Invoices</CardTitle>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Create Invoice
+        <Button asChild>
+          <Link href="/invoices/add">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Invoice
+          </Link>
         </Button>
       </CardHeader>
       <CardContent>
