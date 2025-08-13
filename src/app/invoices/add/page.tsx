@@ -26,21 +26,9 @@ export default function AddInvoicePage() {
   const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
 
-  useEffect(() => {
-    // Find the highest existing invoice number and suggest the next one.
-    const latestInvoice = existingInvoices.reduce((latest, inv) => {
-        const num = parseInt(inv.invoiceNumber.split('-')[1]);
-        return num > latest ? num : latest;
-    }, 0);
-    const nextInvoiceNumber = `INV-${(latestInvoice + 1).toString().padStart(3, '0')}`;
-    setInvoiceNumber(nextInvoiceNumber);
-  }, []);
-
-  const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newInvoiceNumber = e.target.value;
-    setInvoiceNumber(newInvoiceNumber);
-
-    const existingInvoice = existingInvoices.find(inv => inv.invoiceNumber.toLowerCase() === newInvoiceNumber.toLowerCase());
+  const updateInvoiceDetails = (invNumber: string) => {
+    setInvoiceNumber(invNumber);
+    const existingInvoice = existingInvoices.find(inv => inv.invoiceNumber.toLowerCase() === invNumber.toLowerCase());
     
     if (existingInvoice) {
         const customer = parties.find(p => p.id === existingInvoice.customerId);
@@ -68,7 +56,40 @@ export default function AddInvoicePage() {
         setInvoiceDate(new Date());
         setInvoiceItems([]);
     }
+  }
+
+  useEffect(() => {
+    // Find the highest existing invoice number and suggest the next one.
+    const latestInvoice = existingInvoices.reduce((latest, inv) => {
+        const num = parseInt(inv.invoiceNumber.split('-')[1]);
+        return num > latest ? num : latest;
+    }, 0);
+    const nextInvoiceNumber = `INV-${(latestInvoice + 1).toString().padStart(3, '0')}`;
+    updateInvoiceDetails(nextInvoiceNumber);
+  }, []);
+
+  const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateInvoiceDetails(e.target.value);
   };
+  
+  const handleInvoiceNumberKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    
+    e.preventDefault();
+    const parts = invoiceNumber.split('-');
+    if (parts.length !== 2 || isNaN(parseInt(parts[1]))) return;
+    
+    let currentNum = parseInt(parts[1]);
+    
+    if (e.key === 'ArrowUp') {
+        currentNum++;
+    } else if (e.key === 'ArrowDown') {
+        if (currentNum > 1) currentNum--;
+    }
+    
+    const newInvoiceNumber = `${parts[0]}-${currentNum.toString().padStart(3, '0')}`;
+    updateInvoiceDetails(newInvoiceNumber);
+  }
 
 
   const handleCustomerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -174,7 +195,7 @@ export default function AddInvoicePage() {
         <div className="grid md:grid-cols-3 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="invoice-number">Invoice #</Label>
-                <Input id="invoice-number" value={invoiceNumber} onChange={handleInvoiceNumberChange} placeholder="e.g. INV-004" />
+                <Input id="invoice-number" value={invoiceNumber} onChange={handleInvoiceNumberChange} onKeyDown={handleInvoiceNumberKeyDown} placeholder="e.g. INV-004" />
             </div>
           <div className="grid gap-2 relative">
             <Label htmlFor="customer">Customer</Label>
@@ -233,7 +254,7 @@ export default function AddInvoicePage() {
                       <Input
                         placeholder="Type to search an item"
                         value={item.name}
-                        onChange={(e) => handleItemTextChange(index, e.target.value)}
+                        onChange={(e) => handleItemTextchange(index, e.target.value)}
                         autoComplete="off"
                       />
                       {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
