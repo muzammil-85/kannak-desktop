@@ -25,6 +25,7 @@ export default function AddInvoicePage() {
   const [invoiceDate, setInvoiceDate] = useState<Date | undefined>(new Date());
   const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
+  const [latestInvoiceNum, setLatestInvoiceNum] = useState(0);
 
   const updateInvoiceDetails = (invNumber: string) => {
     setInvoiceNumber(invNumber);
@@ -60,11 +61,12 @@ export default function AddInvoicePage() {
 
   useEffect(() => {
     // Find the highest existing invoice number and suggest the next one.
-    const latestInvoice = existingInvoices.reduce((latest, inv) => {
+    const latest = existingInvoices.reduce((latest, inv) => {
         const num = parseInt(inv.invoiceNumber.split('-')[1]);
         return num > latest ? num : latest;
     }, 0);
-    const nextInvoiceNumber = `INV-${(latestInvoice + 1).toString().padStart(3, '0')}`;
+    setLatestInvoiceNum(latest);
+    const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
     updateInvoiceDetails(nextInvoiceNumber);
   }, []);
 
@@ -82,6 +84,7 @@ export default function AddInvoicePage() {
     let currentNum = parseInt(parts[1]);
     
     if (e.key === 'ArrowUp') {
+        if (currentNum > latestInvoiceNum) return;
         currentNum++;
     } else if (e.key === 'ArrowDown') {
         if (currentNum > 1) currentNum--;
@@ -254,7 +257,7 @@ export default function AddInvoicePage() {
                       <Input
                         placeholder="Type to search an item"
                         value={item.name}
-                        onChange={(e) => handleItemTextchange(index, e.target.value)}
+                        onChange={(e) => handleItemTextChange(index, e.target.value)}
                         autoComplete="off"
                       />
                       {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
