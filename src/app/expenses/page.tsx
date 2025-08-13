@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { expenses, formatCurrency } from '@/lib/data';
+import { expenses, formatCurrency, expenseCategories as allCategories } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import {
   Dialog,
@@ -28,6 +28,9 @@ function AddExpenseDialog() {
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [isCategorizing, setIsCategorizing] = useState(false);
+  const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
+  const [expenseCategories, setExpenseCategories] = useState(allCategories);
+
   const { toast } = useToast();
 
   const debouncedCategorize = useCallback(
@@ -53,12 +56,37 @@ function AddExpenseDialog() {
     setDescription(newDescription);
     debouncedCategorize(newDescription);
   };
+  
+  const handleCategoryFocus = () => {
+    setCategorySuggestions(expenseCategories);
+  };
+
+  const handleCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setCategory(value);
+    if (value.length > 0) {
+      const filtered = expenseCategories.filter(cat => cat.toLowerCase().includes(value.toLowerCase()));
+      setCategorySuggestions(filtered);
+    } else {
+      setCategorySuggestions(expenseCategories);
+    }
+  }
+
+  const handleSelectCategory = (selectedCategory: string) => {
+    setCategory(selectedCategory);
+    setCategorySuggestions([]);
+  }
 
   const handleSave = () => {
     if (!description || !category || !amount) {
       toast({ variant: 'destructive', title: 'All fields are required.' });
       return;
     }
+
+    if (!expenseCategories.find(c => c.toLowerCase() === category.toLowerCase())) {
+        setExpenseCategories([...expenseCategories, category]);
+    }
+
     toast({ title: 'Expense Saved', description: 'Your expense has been logged successfully.' });
     setOpen(false);
     setDescription('');
@@ -86,7 +114,31 @@ function AddExpenseDialog() {
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="category" className="text-right">Category</Label>
-            <Input id="category" value={category} onChange={(e) => setCategory(e.target.value)} className="col-span-3" placeholder={isCategorizing ? "AI is thinking..." : "e.g., Fuel"} />
+            <div className="col-span-3 relative">
+                 <Input 
+                    id="category" 
+                    value={category} 
+                    onChange={handleCategoryChange} 
+                    onFocus={handleCategoryFocus}
+                    onBlur={() => setTimeout(() => setCategorySuggestions([]), 150)}
+                    placeholder={isCategorizing ? "AI is thinking..." : "e.g., Fuel"} 
+                    autoComplete="off"
+                 />
+                 {categorySuggestions.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
+                        <ul className="py-1 max-h-40 overflow-y-auto">
+                            {categorySuggestions.map((cat, index) => (
+                                <li key={index}
+                                    className="px-3 py-2 cursor-pointer hover:bg-accent"
+                                    onClick={() => handleSelectCategory(cat)}
+                                >
+                                    {cat}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                 )}
+            </div>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="amount" className="text-right">Amount</Label>

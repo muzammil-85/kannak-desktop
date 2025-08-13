@@ -88,6 +88,8 @@ export const expenses: Expense[] = [
   { id: '4', date: formatDate(subDays(new Date(), 6)), description: 'Site transportation', category: 'Travel', amount: 2000 },
 ];
 
+export const expenseCategories: string[] = Array.from(new Set(expenses.map(e => e.category)));
+
 export const payments: Payment[] = [
     { id: '1', date: formatDate(subDays(new Date(), 2)), partyName: 'ABC Constructions', amount: 7500, type: 'in' },
     { id: '2', date: formatDate(subDays(new Date(), 7)), partyName: 'Global Paints Inc.', amount: 8000, type: 'out' },
