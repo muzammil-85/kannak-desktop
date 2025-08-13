@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { payments, formatCurrency } from '@/lib/data';
 import { PlusCircle, TrendingUp, TrendingDown } from 'lucide-react';
+import Link from 'next/link';
 
 export default function PaymentsPage() {
   const paymentsIn = payments.filter((p) => p.type === 'in');
@@ -24,9 +25,11 @@ export default function PaymentsPage() {
             Payment Out
           </TabsTrigger>
         </TabsList>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Payment
+        <Button asChild>
+          <Link href="/payments/add">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Payment
+          </Link>
         </Button>
       </div>
       <TabsContent value="payment-in">

@@ -1,0 +1,140 @@
+
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { parties, formatCurrency } from '@/lib/data';
+import type { Party } from '@/types';
+import { useToast } from '@/hooks/use-toast';
+
+export default function AddPaymentPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [paymentType, setPaymentType] = useState<'in' | 'out'>('in');
+  const [party, setParty] = useState('');
+  const [partyName, setPartyName] = useState('');
+  const [partySuggestions, setPartySuggestions] = useState<Party[]>([]);
+  const [amount, setAmount] = useState('');
+  const [paymentDate, setPaymentDate] = useState<Date | undefined>(new Date());
+  
+  const handlePaymentTypeChange = (value: 'in' | 'out') => {
+    setPaymentType(value);
+    setParty('');
+    setPartyName('');
+    setPartySuggestions([]);
+  }
+
+  const getPartyType = () => {
+    return paymentType === 'in' ? 'customer' : 'supplier';
+  }
+
+  const handlePartyFocus = () => {
+    if (partyName.length === 0) {
+        setPartySuggestions(parties.filter(p => p.type === getPartyType()));
+    }
+  };
+
+  const handlePartyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPartyName(value);
+    setParty('');
+    if (value.length > 0) {
+      const filteredParties = parties.filter(p =>
+        p.type === getPartyType() && p.name.toLowerCase().includes(value.toLowerCase())
+      );
+      setPartySuggestions(filteredParties);
+    } else {
+      setPartySuggestions(parties.filter(p => p.type === getPartyType()));
+    }
+  };
+
+  const handleSelectParty = (selectedParty: Party) => {
+    setParty(selectedParty.id);
+    setPartyName(selectedParty.name);
+    setPartySuggestions([]);
+  };
+
+  const handleSavePayment = () => {
+    if (!party) {
+        toast({ variant: 'destructive', title: `Please select a ${getPartyType()}.` });
+        return;
+    }
+    if (!amount || parseFloat(amount) <= 0) {
+        toast({ variant: 'destructive', title: 'Please enter a valid amount.' });
+        return;
+    }
+    
+    toast({ title: 'Payment Saved', description: 'Your new payment has been recorded successfully.' });
+    router.push('/payments');
+  }
+
+  return (
+    <Card className="max-w-2xl mx-auto">
+      <CardHeader>
+        <CardTitle>Add Payment</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-6">
+        <div className="grid gap-2">
+            <Label>Payment Type</Label>
+             <RadioGroup defaultValue="in" onValueChange={(v) => handlePaymentTypeChange(v as 'in' | 'out')} className="flex gap-4">
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="in" id="in" />
+                    <Label htmlFor="in">Payment In (Receipt)</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="out" id="out" />
+                    <Label htmlFor="out">Payment Out (Payment)</Label>
+                </div>
+            </RadioGroup>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid gap-2 relative">
+                <Label htmlFor="party">{paymentType === 'in' ? 'Customer' : 'Supplier'}</Label>
+                <Input
+                id="party"
+                value={partyName}
+                onChange={handlePartyChange}
+                onFocus={handlePartyFocus}
+                onBlur={() => setTimeout(() => setPartySuggestions([]), 150)}
+                placeholder={`Type to search for a ${getPartyType()}`}
+                autoComplete="off"
+                />
+                {partySuggestions.length > 0 && (
+                <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-card border rounded-md shadow-lg">
+                    <ul className="py-1 max-h-48 overflow-y-auto">
+                    {partySuggestions.map(p => (
+                        <li
+                        key={p.id}
+                        className="px-3 py-2 cursor-pointer hover:bg-accent"
+                        onClick={() => handleSelectParty(p)}
+                        >
+                        {p.name}
+                        </li>
+                    ))}
+                    </ul>
+                </div>
+                )}
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="amount">Amount</Label>
+                <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" min="0" />
+            </div>
+        </div>
+        <div className="grid gap-2">
+            <Label htmlFor="payment-date">Payment Date</Label>
+            <DatePicker date={paymentDate} setDate={setPaymentDate} />
+        </div>
+      </CardContent>
+      <CardFooter className="flex justify-end gap-2">
+        <Button variant="outline" onClick={() => router.push('/payments')}>Cancel</Button>
+        <Button onClick={handleSavePayment}>Save Payment</Button>
+      </CardFooter>
+    </Card>
+  );
+}
