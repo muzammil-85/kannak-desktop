@@ -30,7 +30,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-8">
       <div className="grid gap-2 text-center">
-        <h1 className="text-3xl font-bold font-headline">About KanakAI</h1>
+        <h1 className="text-3xl font-bold font-headline">About Kanak</h1>
         <p className="text-muted-foreground">
           Simplifying business management for everyone.
         </p>
@@ -42,7 +42,7 @@ export default function AboutPage() {
         </CardHeader>
         <CardContent className="space-y-4 text-muted-foreground">
           <p>
-            At KanakAI, our mission is to empower small and medium-sized businesses with intuitive, powerful, and affordable tools to manage their finances and inventory. We believe that by simplifying complex processes, we can help entrepreneurs focus on what they do best: growing their business.
+            At Kanak, our mission is to empower small and medium-sized businesses with intuitive, powerful, and affordable tools to manage their finances and inventory. We believe that by simplifying complex processes, we can help entrepreneurs focus on what they do best: growing their business.
           </p>
           <p>
             We are committed to building a platform that is not only functional but also a joy to use. By leveraging the latest technology and maintaining a user-centric approach, we aim to be the go-to solution for business management in India and beyond.
@@ -54,7 +54,7 @@ export default function AboutPage() {
         <CardHeader>
           <CardTitle>Meet the Team</CardTitle>
           <CardDescription>
-            The passionate individuals behind KanakAI.
+            The passionate individuals behind Kanak.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid sm:grid-cols-3 gap-8">

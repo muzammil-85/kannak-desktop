@@ -1,9 +1,9 @@
 import * as React from 'react';
 
-export function KanakAiLogo({ className }: { className?: string }) {
+export function KanakLogo({ className }: { className?: string }) {
   return (
     <div className={`font-headline text-2xl font-bold tracking-tight text-white ${className}`}>
-      KANNAK
+      KANAK
     </div>
   );
 }

@@ -4,13 +4,13 @@ import { SidebarProvider, Sidebar, SidebarInset, SidebarContent, SidebarHeader, 
 import { Toaster } from '@/components/ui/toaster';
 import { SidebarNav } from '@/components/sidebar-nav';
 import { AppHeader } from '@/components/app-header';
-import { KanakAiLogo } from '@/components/kanak-ai-logo';
+import { KanakLogo } from '@/components/kanak-logo';
 import { Settings } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'KanakAI',
+  title: 'Kanak',
   description: 'Billing and inventory management application',
 };
 
@@ -32,7 +32,7 @@ export default function RootLayout({
           <SidebarProvider>
             <Sidebar>
               <SidebarHeader>
-                <KanakAiLogo />
+                <KanakLogo />
               </SidebarHeader>
               <SidebarContent>
                 <SidebarNav />
