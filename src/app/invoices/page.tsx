@@ -1,22 +1,63 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { invoices as allInvoices, formatCurrency } from '@/lib/data';
+import { invoices as allInvoices, formatCurrency, parties } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import type { Invoice } from '@/types';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import type { DateRange } from 'react-day-picker';
+import { parse, isWithinInterval, startOfDay } from 'date-fns';
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [customerFilter, setCustomerFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
     setInvoices(allInvoices);
   }, []);
+
+  const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
+
+  const filteredInvoices = useMemo(() => {
+    return invoices.filter(invoice => {
+      // Date filter
+      if (dateRange?.from) {
+        const invoiceDate = parse(invoice.date, 'dd/MM/yyyy', new Date());
+        const toDate = dateRange.to || dateRange.from;
+        if (!isWithinInterval(invoiceDate, { start: startOfDay(dateRange.from), end: startOfDay(toDate) })) {
+          return false;
+        }
+      }
+
+      // Customer filter
+      if (customerFilter !== 'all' && invoice.customerId !== customerFilter) {
+        return false;
+      }
+
+      // Status filter
+      if (statusFilter !== 'all' && invoice.status !== statusFilter) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [invoices, dateRange, customerFilter, statusFilter]);
+
+  const clearFilters = () => {
+    setDateRange(undefined);
+    setCustomerFilter('all');
+    setStatusFilter('all');
+  };
 
   const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial') => {
     switch (status) {
@@ -26,6 +67,8 @@ export default function InvoicesPage() {
       default: return 'outline';
     }
   };
+  
+  const hasActiveFilters = dateRange || customerFilter !== 'all' || statusFilter !== 'all';
 
   return (
     <Card>
@@ -39,6 +82,48 @@ export default function InvoicesPage() {
         </Button>
       </CardHeader>
       <CardContent>
+        <div className="mb-4 p-4 border rounded-lg bg-muted/50">
+            <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                    <Label>Filter by Date</Label>
+                    <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
+                </div>
+                <div className="flex-1 md:flex-none md:w-56">
+                    <Label>Filter by Customer</Label>
+                    <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All Customers" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Customers</SelectItem>
+                            {customers.map(customer => (
+                                <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="flex-1 md:flex-none md:w-48">
+                    <Label>Filter by Status</Label>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All Statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Statuses</SelectItem>
+                            <SelectItem value="Paid">Paid</SelectItem>
+                            <SelectItem value="Unpaid">Unpaid</SelectItem>
+                            <SelectItem value="Partial">Partial</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                {hasActiveFilters &&
+                    <div className="flex items-end">
+                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                    </div>
+                }
+            </div>
+        </div>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -50,7 +135,7 @@ export default function InvoicesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {invoices.map((invoice) => (
+            {filteredInvoices.length > 0 ? filteredInvoices.map((invoice) => (
               <TableRow key={invoice.id}>
                 <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
                 <TableCell>{invoice.customerName}</TableCell>
@@ -60,7 +145,13 @@ export default function InvoicesPage() {
                   <Badge variant={getStatusVariant(invoice.status)}>{invoice.status}</Badge>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center h-24">
+                  No invoices found.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>
