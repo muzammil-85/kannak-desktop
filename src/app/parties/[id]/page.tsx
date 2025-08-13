@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import type { DateRange } from 'react-day-picker';
 import { parse } from 'date-fns';
+import { Label } from '@/components/ui/label';
 
 
 type CombinedTransaction = (Invoice | Purchase | Payment) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' };
@@ -218,5 +219,7 @@ export default function PartyTransactionsPage() {
     </div>
   );
 }
+
+    
 
     
