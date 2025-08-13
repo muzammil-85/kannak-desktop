@@ -78,8 +78,7 @@ export default function AddPurchasePage() {
     
     if (e.key === 'ArrowUp') {
         const nextNum = currentNum + 1;
-        const nextPurchaseExists = existingPurchases.some(pur => pur.purchaseNumber.toLowerCase() === `${parts[0]}-${nextNum.toString().padStart(3, '0')}`.toLowerCase());
-        if (currentNum >= latestPurchaseNum && !nextPurchaseExists) return;
+        if (nextNum > latestPurchaseNum + 1) return;
         currentNum++;
     } else if (e.key === 'ArrowDown') {
         if (currentNum > 1) currentNum--;
