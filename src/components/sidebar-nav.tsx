@@ -38,6 +38,11 @@ const navItems = [
     icon: ShoppingCart,
   },
   {
+    href: '/purchase-returns',
+    label: 'Purchase Return',
+    icon: Undo2,
+  },
+  {
     href: '/expenses',
     label: 'Expenses',
     icon: Receipt,

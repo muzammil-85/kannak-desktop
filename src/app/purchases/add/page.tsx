@@ -41,9 +41,16 @@ export default function AddPurchasePage() {
         
         setPurchaseDate(parse(existingPurchase.date, 'dd/MM/yyyy', new Date()));
 
-        // In a real app, you would have purchase item details stored with the purchase.
-        // For this demo, we'll clear items as we don't know what they were.
-        setPurchaseItems([]); 
+        const loadedItems = existingPurchase.items.map(item => {
+            const itemDetails = items.find(i => i.id === item.itemId);
+            return {
+                itemId: item.itemId,
+                name: itemDetails?.name || '',
+                quantity: item.quantity,
+                price: item.price,
+            };
+        });
+        setPurchaseItems(loadedItems);
     } else {
         // Reset if no existing purchase is found
         setParty('');

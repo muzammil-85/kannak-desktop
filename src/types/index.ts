@@ -46,6 +46,12 @@ export type SalesReturn = {
   items: InvoiceItem[];
 };
 
+export type PurchaseItem = {
+  itemId: string;
+  quantity: number;
+  price: number;
+};
+
 export type Purchase = {
   id: string;
   purchaseNumber: string;
@@ -53,6 +59,19 @@ export type Purchase = {
   date: string;
   amount: number;
   status: 'Paid' | 'Unpaid' | 'Partial';
+  items: PurchaseItem[];
+};
+
+export type PurchaseReturn = {
+  id: string;
+  returnNumber: string;
+  purchaseNumber: string;
+  supplierId: string;
+  supplierName: string;
+  date: string;
+  amount: number;
+  status: 'Returned' | 'Pending';
+  items: PurchaseItem[];
 };
 
 export type Expense = {

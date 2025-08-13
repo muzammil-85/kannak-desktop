@@ -1,4 +1,4 @@
-import type { Item, Party, Invoice, Purchase, Expense, Payment, Notification, SalesReturn } from '@/types';
+import type { Item, Party, Invoice, Purchase, Expense, Payment, Notification, SalesReturn, PurchaseReturn } from '@/types';
 import { subDays, format } from 'date-fns';
 
 export const formatCurrency = (amount: number) => {
@@ -93,9 +93,44 @@ export const salesReturns: SalesReturn[] = [
 ];
 
 export const purchases: Purchase[] = [
-    { id: '1', purchaseNumber: 'PUR-001', supplierName: 'Sree Ram Steels', date: formatDate(subDays(baseDate, 3)), amount: 25000, status: 'Unpaid' },
-    { id: '2', purchaseNumber: 'PUR-002', supplierName: 'Global Paints Inc.', date: formatDate(subDays(baseDate, 7)), amount: 8000, status: 'Paid' },
+    { 
+        id: '1', 
+        purchaseNumber: 'PUR-001', 
+        supplierName: 'Sree Ram Steels', 
+        date: formatDate(subDays(baseDate, 3)), 
+        amount: 13000, 
+        status: 'Unpaid',
+        items: [
+            { itemId: '2', quantity: 200, price: 65 }
+        ] 
+    },
+    { 
+        id: '2', 
+        purchaseNumber: 'PUR-002', 
+        supplierName: 'Global Paints Inc.', 
+        date: formatDate(subDays(baseDate, 7)), 
+        amount: 7500, 
+        status: 'Paid',
+        items: [
+            { itemId: '6', quantity: 5, price: 1500 }
+        ]
+    },
 ];
+
+export const purchaseReturns: PurchaseReturn[] = [
+    {
+        id: '1',
+        returnNumber: 'PR-001',
+        purchaseNumber: 'PUR-001',
+        supplierId: '2',
+        supplierName: 'Sree Ram Steels',
+        date: formatDate(subDays(baseDate, 2)),
+        amount: 650,
+        status: 'Returned',
+        items: [{ itemId: '2', quantity: 10, price: 65 }],
+    }
+];
+
 
 export const expenses: Expense[] = [
   { id: '1', date: formatDate(subDays(baseDate, 1)), description: 'Diesel for generator', category: 'Fuel', amount: 1200 },
