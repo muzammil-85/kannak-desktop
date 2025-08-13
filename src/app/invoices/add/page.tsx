@@ -94,6 +94,11 @@ export default function AddInvoicePage() {
     updateInvoiceDetails(newInvoiceNumber);
   }
 
+  const handleCustomerFocus = () => {
+    if (customerName.length === 0) {
+        setCustomerSuggestions(parties.filter(p => p.type === 'customer'));
+    }
+  };
 
   const handleCustomerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -105,7 +110,7 @@ export default function AddInvoicePage() {
       );
       setCustomerSuggestions(filteredCustomers);
     } else {
-      setCustomerSuggestions([]);
+      setCustomerSuggestions(parties.filter(p => p.type === 'customer'));
     }
   };
 
@@ -206,6 +211,8 @@ export default function AddInvoicePage() {
               id="customer"
               value={customerName}
               onChange={handleCustomerChange}
+              onFocus={handleCustomerFocus}
+              onBlur={() => setTimeout(() => setCustomerSuggestions([]), 150)}
               placeholder="Type to search for a customer"
               autoComplete="off"
             />
