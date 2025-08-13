@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,8 +12,11 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { parties, items, formatCurrency } from '@/lib/data';
 import { PlusCircle, X } from 'lucide-react';
 import type { Item } from '@/types';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AddInvoicePage() {
+  const router = useRouter();
+  const { toast } = useToast();
   const [customer, setCustomer] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerSuggestions, setCustomerSuggestions] = useState<(typeof parties)>([]);
@@ -96,6 +100,23 @@ export default function AddInvoicePage() {
   const calculateTotal = () => {
     return invoiceItems.reduce((total, item) => total + (item.quantity * item.price), 0);
   };
+
+  const handleSaveInvoice = () => {
+    if (!customer) {
+        toast({ variant: 'destructive', title: 'Please select a customer.' });
+        return;
+    }
+    if (invoiceItems.length === 0 || invoiceItems.some(item => !item.itemId || item.quantity <= 0)) {
+        toast({ variant: 'destructive', title: 'Please add at least one valid item.' });
+        return;
+    }
+    
+    // Logic to save the invoice would go here.
+    // For now, we'll just show a success message and redirect.
+    
+    toast({ title: 'Invoice Saved', description: 'Your new invoice has been created successfully.' });
+    router.push('/invoices');
+  }
 
   return (
     <Card>
@@ -226,12 +247,9 @@ export default function AddInvoicePage() {
         </div>
       </CardContent>
       <CardFooter className="flex justify-end gap-2">
-        <Button variant="outline">Cancel</Button>
-        <Button>Save Invoice</Button>
+        <Button variant="outline" onClick={() => router.push('/invoices')}>Cancel</Button>
+        <Button onClick={handleSaveInvoice}>Save Invoice</Button>
       </CardFooter>
     </Card>
   );
 }
-
-    
-
