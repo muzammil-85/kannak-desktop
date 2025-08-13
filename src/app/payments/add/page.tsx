@@ -31,7 +31,7 @@ export default function AddPaymentPage() {
     setPartySuggestions([]);
   }
 
-  const getPartyType = () => {
+  const getPartyType = (): 'customer' | 'supplier' => {
     return paymentType === 'in' ? 'customer' : 'supplier';
   }
 
@@ -63,7 +63,7 @@ export default function AddPaymentPage() {
 
   const handleSavePayment = () => {
     if (!party) {
-        toast({ variant: 'destructive', title: `Please select a ${getPartyType()}.` });
+        toast({ variant: 'destructive', title: `Please select a party.` });
         return;
     }
     if (!amount || parseFloat(amount) <= 0) {
@@ -96,7 +96,7 @@ export default function AddPaymentPage() {
         </div>
         <div className="grid md:grid-cols-2 gap-4">
             <div className="grid gap-2 relative">
-                <Label htmlFor="party">{paymentType === 'in' ? 'Customer' : 'Supplier'}</Label>
+                <Label htmlFor="party">Party</Label>
                 <Input
                 id="party"
                 value={partyName}
