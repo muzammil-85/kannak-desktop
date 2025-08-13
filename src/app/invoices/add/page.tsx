@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -9,10 +9,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { parties, items, formatCurrency } from '@/lib/data';
+import { parties, items, formatCurrency, invoices as existingInvoices } from '@/lib/data';
 import { PlusCircle, X } from 'lucide-react';
-import type { Item } from '@/types';
+import type { Item, Invoice } from '@/types';
 import { useToast } from '@/hooks/use-toast';
+import { parse, format } from 'date-fns';
 
 export default function AddInvoicePage() {
   const router = useRouter();
@@ -24,6 +25,51 @@ export default function AddInvoicePage() {
   const [invoiceDate, setInvoiceDate] = useState<Date | undefined>(new Date());
   const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
+
+  useEffect(() => {
+    // Find the highest existing invoice number and suggest the next one.
+    const latestInvoice = existingInvoices.reduce((latest, inv) => {
+        const num = parseInt(inv.invoiceNumber.split('-')[1]);
+        return num > latest ? num : latest;
+    }, 0);
+    const nextInvoiceNumber = `INV-${(latestInvoice + 1).toString().padStart(3, '0')}`;
+    setInvoiceNumber(nextInvoiceNumber);
+  }, []);
+
+  const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newInvoiceNumber = e.target.value;
+    setInvoiceNumber(newInvoiceNumber);
+
+    const existingInvoice = existingInvoices.find(inv => inv.invoiceNumber.toLowerCase() === newInvoiceNumber.toLowerCase());
+    
+    if (existingInvoice) {
+        const customer = parties.find(p => p.id === existingInvoice.customerId);
+        if (customer) {
+            setCustomer(customer.id);
+            setCustomerName(customer.name);
+        }
+        
+        setInvoiceDate(parse(existingInvoice.date, 'dd/MM/yyyy', new Date()));
+
+        const loadedItems = existingInvoice.items.map(item => {
+            const itemDetails = items.find(i => i.id === item.itemId);
+            return {
+                itemId: item.itemId,
+                name: itemDetails?.name || '',
+                quantity: item.quantity,
+                price: item.price,
+            };
+        });
+        setInvoiceItems(loadedItems);
+    } else {
+        // Reset if no existing invoice is found
+        setCustomer('');
+        setCustomerName('');
+        setInvoiceDate(new Date());
+        setInvoiceItems([]);
+    }
+  };
+
 
   const handleCustomerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -128,7 +174,7 @@ export default function AddInvoicePage() {
         <div className="grid md:grid-cols-3 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="invoice-number">Invoice #</Label>
-                <Input id="invoice-number" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} placeholder="e.g. INV-004" />
+                <Input id="invoice-number" value={invoiceNumber} onChange={handleInvoiceNumberChange} placeholder="e.g. INV-004" />
             </div>
           <div className="grid gap-2 relative">
             <Label htmlFor="customer">Customer</Label>

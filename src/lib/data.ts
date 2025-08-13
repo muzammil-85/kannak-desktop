@@ -8,7 +8,10 @@ export const formatCurrency = (amount: number) => {
   }).format(amount);
 };
 
-export const formatDate = (date: Date) => {
+export const formatDate = (date: Date | string) => {
+  if (typeof date === 'string') {
+    return date;
+  }
   return format(date, 'dd/MM/yyyy');
 };
 
@@ -32,9 +35,45 @@ export const parties: Party[] = [
 ];
 
 export const invoices: Invoice[] = [
-  { id: '1', invoiceNumber: 'INV-001', customerName: 'ABC Constructions', date: formatDate(subDays(new Date(), 2)), amount: 7500, status: 'Paid' },
-  { id: '2', invoiceNumber: 'INV-002', customerName: 'Prestige Plumbing', date: formatDate(subDays(new Date(), 5)), amount: 12000, status: 'Unpaid' },
-  { id: '3', invoiceNumber: 'INV-003', customerName: 'ABC Constructions', date: formatDate(subDays(new Date(), 10)), amount: 5000, status: 'Partial' },
+  { 
+    id: '1', 
+    invoiceNumber: 'INV-001', 
+    customerId: '1', 
+    customerName: 'ABC Constructions', 
+    date: formatDate(subDays(new Date(), 2)), 
+    amount: 7500, 
+    status: 'Paid',
+    items: [
+      { itemId: '1', quantity: 10, price: 450 },
+      { itemId: '3', quantity: 1, price: 2000 },
+      { itemId: '5', quantity: 2, price: 500 },
+    ]
+  },
+  { 
+    id: '2', 
+    invoiceNumber: 'INV-002', 
+    customerId: '3',
+    customerName: 'Prestige Plumbing', 
+    date: formatDate(subDays(new Date(), 5)), 
+    amount: 12000, 
+    status: 'Unpaid',
+    items: [
+        { itemId: '5', quantity: 20, price: 350 },
+        { itemId: '6', quantity: 2, price: 2500 },
+    ]
+  },
+  { 
+    id: '3', 
+    invoiceNumber: 'INV-003', 
+    customerId: '1',
+    customerName: 'ABC Constructions', 
+    date: formatDate(subDays(new Date(), 10)), 
+    amount: 5000, 
+    status: 'Partial',
+    items: [
+        { itemId: '7', quantity: 20, price: 250 },
+    ]
+  },
 ];
 
 export const purchases: Purchase[] = [

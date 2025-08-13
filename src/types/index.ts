@@ -16,13 +16,21 @@ export type Party = {
   email: string;
 };
 
+export type InvoiceItem = {
+  itemId: string;
+  quantity: number;
+  price: number;
+};
+
 export type Invoice = {
   id: string;
   invoiceNumber: string;
+  customerId: string;
   customerName: string;
   date: string;
   amount: number;
   status: 'Paid' | 'Unpaid' | 'Partial';
+  items: InvoiceItem[];
 };
 
 export type Purchase = {
