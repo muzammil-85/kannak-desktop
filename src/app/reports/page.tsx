@@ -393,27 +393,6 @@ function ReportsContent() {
                 </Table>
             </TabsContent>
             </CardContent>
-            { (activeTab === 'Sales' || activeTab === 'Purchases' || activeTab === 'Expenses') &&
-                <CardFooter>
-                    <div className="flex w-full justify-end">
-                        {activeTab === 'Sales' && (
-                            <div className="text-lg font-semibold">
-                                Total Sales: {formatCurrency(totalSales)}
-                            </div>
-                        )}
-                        {activeTab === 'Purchases' && (
-                            <div className="text-lg font-semibold">
-                                Total Purchases: {formatCurrency(totalPurchases)}
-                            </div>
-                        )}
-                        {activeTab === 'Expenses' && (
-                            <div className="text-lg font-semibold">
-                                Total Expenses: {formatCurrency(totalExpenses)}
-                            </div>
-                        )}
-                    </div>
-                </CardFooter>
-            }
         </Card>
         </Tabs>
     </div>
