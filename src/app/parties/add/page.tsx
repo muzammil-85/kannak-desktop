@@ -74,11 +74,11 @@ export default function AddPartyPage() {
             <RadioGroup value={balanceType} onValueChange={(v) => setBalanceType(v as 'receivable' | 'payable')} className="flex gap-4 pb-2.5">
                 <div className="flex items-center space-x-2">
                     <RadioGroupItem value="receivable" id="receivable" />
-                    <Label htmlFor="receivable">Receivable</Label>
+                    <Label htmlFor="receivable">Payment In</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                     <RadioGroupItem value="payable" id="payable" />
-                    <Label htmlFor="payable">Payable</Label>
+                    <Label htmlFor="payable">Payment Out</Label>
                 </div>
             </RadioGroup>
         </div>
