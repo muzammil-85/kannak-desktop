@@ -34,6 +34,18 @@ export type Invoice = {
   items: InvoiceItem[];
 };
 
+export type SalesReturn = {
+  id: string;
+  returnNumber: string;
+  invoiceNumber: string;
+  customerId: string;
+  customerName: string;
+  date: string;
+  amount: number;
+  status: 'Refunded' | 'Pending';
+  items: InvoiceItem[];
+};
+
 export type Purchase = {
   id: string;
   purchaseNumber: string;
@@ -65,5 +77,3 @@ export type Notification = {
   read: boolean;
   date: Date;
 };
-
-    

@@ -11,6 +11,7 @@ import {
   Boxes,
   Users,
   BarChart2,
+  Undo2,
 } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,11 @@ const navItems = [
     href: '/invoices',
     label: 'Sales',
     icon: FileText,
+  },
+  {
+    href: '/sales-returns',
+    label: 'Sales Return',
+    icon: Undo2,
   },
   {
     href: '/purchases',
@@ -67,7 +73,7 @@ export function SidebarNav() {
         <SidebarMenuItem key={item.href}>
           <SidebarMenuButton
             asChild
-            isActive={pathname === item.href}
+            isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
             tooltip={item.label}
           >
             <Link href={item.href}>

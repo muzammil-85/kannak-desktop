@@ -1,4 +1,4 @@
-import type { Item, Party, Invoice, Purchase, Expense, Payment, Notification } from '@/types';
+import type { Item, Party, Invoice, Purchase, Expense, Payment, Notification, SalesReturn } from '@/types';
 import { subDays, format } from 'date-fns';
 
 export const formatCurrency = (amount: number) => {
@@ -74,6 +74,20 @@ export const invoices: Invoice[] = [
         { itemId: '7', quantity: 20, price: 250 },
     ]
   },
+];
+
+export const salesReturns: SalesReturn[] = [
+    {
+        id: '1',
+        returnNumber: 'SR-001',
+        invoiceNumber: 'INV-001',
+        customerId: '1',
+        customerName: 'ABC Constructions',
+        date: formatDate(subDays(new Date(), 1)),
+        amount: 450,
+        status: 'Refunded',
+        items: [{ itemId: '1', quantity: 1, price: 450 }],
+    }
 ];
 
 export const purchases: Purchase[] = [
