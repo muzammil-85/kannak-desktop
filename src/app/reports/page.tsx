@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, Suspense } from 'react';
@@ -34,6 +35,36 @@ function ReportsContent() {
     }
   }, [searchParams]);
 
+  const handleExport = () => {
+    let csvContent = '';
+    let fileName = `${activeTab.toLowerCase()}_report.csv`;
+    
+    if (activeTab === 'Sales') {
+      csvContent = "Invoice #,Customer,Date,Amount\n" + 
+                   invoices.map(i => `${i.invoiceNumber},"${i.customerName}",${i.date},${i.amount}`).join("\n");
+    } else if (activeTab === 'Purchases') {
+      csvContent = "Purchase #,Supplier,Date,Amount\n" +
+                   purchases.map(p => `${p.purchaseNumber},"${p.supplierName}",${p.date},${p.amount}`).join("\n");
+    } else if (activeTab === 'Expenses') {
+      csvContent = "Date,Description,Category,Amount\n" +
+                   expenses.map(e => `${e.date},"${e.description}","${e.category}",${e.amount}`).join("\n");
+    } else {
+        // For Daybook or other tabs, maybe export an empty file or a message
+        console.log("Export not implemented for this tab yet.");
+        return;
+    }
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab}>
       <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
@@ -53,8 +84,7 @@ function ReportsContent() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem>Export as PDF</DropdownMenuItem>
-              <DropdownMenuItem>Export as XLS</DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExport}>Export as XLS</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
