@@ -7,17 +7,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { parties, items, formatCurrency } from '@/lib/data';
-import { PlusCircle, Trash2, X } from 'lucide-react';
+import { PlusCircle, X } from 'lucide-react';
+import type { Item } from '@/types';
 
 export default function AddInvoicePage() {
   const [customer, setCustomer] = useState('');
   const [customerName, setCustomerName] = useState('');
-  const [suggestions, setSuggestions] = useState<(typeof parties)>([]);
+  const [customerSuggestions, setCustomerSuggestions] = useState<(typeof parties)>([]);
   const [invoiceDate, setInvoiceDate] = useState<Date | undefined>(new Date());
-  const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; quantity: number; price: number }[]>([]);
+  const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
+  const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
 
   const handleCustomerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -27,33 +28,60 @@ export default function AddInvoicePage() {
       const filteredCustomers = parties.filter(p =>
         p.type === 'customer' && p.name.toLowerCase().includes(value.toLowerCase())
       );
-      setSuggestions(filteredCustomers);
+      setCustomerSuggestions(filteredCustomers);
     } else {
-      setSuggestions([]);
+      setCustomerSuggestions([]);
     }
   };
 
   const handleSelectCustomer = (selectedParty: typeof parties[0]) => {
     setCustomer(selectedParty.id);
     setCustomerName(selectedParty.name);
-    setSuggestions([]);
+    setCustomerSuggestions([]);
   };
 
   const handleAddItem = () => {
-    setInvoiceItems([...invoiceItems, { itemId: '', quantity: 1, price: 0 }]);
+    setInvoiceItems([...invoiceItems, { itemId: '', name: '', quantity: 1, price: 0 }]);
   };
 
-  const handleItemChange = (index: number, field: string, value: any) => {
+  const handleItemTextChange = (index: number, value: string) => {
     const newItems = [...invoiceItems];
-    const selectedItem = items.find(i => i.id === value);
+    newItems[index].name = value;
+    newItems[index].itemId = ''; // Reset itemId if text changes
+    setInvoiceItems(newItems);
+
+    if (value.length > 0) {
+      const filteredItems = items.filter(i =>
+        i.name.toLowerCase().includes(value.toLowerCase())
+      );
+      setItemSuggestions({ ...itemSuggestions, [index]: filteredItems });
+    } else {
+      const newItemSuggestions = { ...itemSuggestions };
+      delete newItemSuggestions[index];
+      setItemSuggestions(newItemSuggestions);
+    }
+  };
+
+  const handleSelectItem = (index: number, selectedItem: Item) => {
+    const newItems = [...invoiceItems];
     newItems[index] = {
       ...newItems[index],
-      [field]: value,
-      price: field === 'itemId' && selectedItem ? selectedItem.price : newItems[index].price,
+      itemId: selectedItem.id,
+      name: selectedItem.name,
+      price: selectedItem.price,
     };
     setInvoiceItems(newItems);
+    const newItemSuggestions = { ...itemSuggestions };
+    delete newItemSuggestions[index];
+    setItemSuggestions(newItemSuggestions);
   };
   
+  const handleItemQuantityChange = (index: number, value: string) => {
+    const newItems = [...invoiceItems];
+    newItems[index].quantity = parseInt(value, 10) || 0;
+    setInvoiceItems(newItems);
+  }
+
   const handleRemoveItem = (index: number) => {
     const newItems = invoiceItems.filter((_, i) => i !== index);
     setInvoiceItems(newItems);
@@ -79,10 +107,10 @@ export default function AddInvoicePage() {
               placeholder="Type to search for a customer"
               autoComplete="off"
             />
-            {suggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
+            {customerSuggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-card border rounded-md shadow-lg">
                 <ul className="py-1">
-                  {suggestions.map(c => (
+                  {customerSuggestions.map(c => (
                     <li
                       key={c.id}
                       className="px-3 py-2 cursor-pointer hover:bg-accent"
@@ -122,23 +150,34 @@ export default function AddInvoicePage() {
             <TableBody>
               {invoiceItems.map((item, index) => (
                 <TableRow key={index}>
-                  <TableCell>
-                    <Select onValueChange={(value) => handleItemChange(index, 'itemId', value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select an item" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {items.map(i => (
-                                <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                  <TableCell className="relative">
+                    <Input
+                      placeholder="Type to search an item"
+                      value={item.name}
+                      onChange={(e) => handleItemTextChange(index, e.target.value)}
+                      autoComplete="off"
+                    />
+                    {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
+                       <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
+                         <ul className="py-1">
+                           {itemSuggestions[index].map(i => (
+                             <li
+                               key={i.id}
+                               className="px-3 py-2 cursor-pointer hover:bg-accent"
+                               onClick={() => handleSelectItem(index, i)}
+                             >
+                               {i.name}
+                             </li>
+                           ))}
+                         </ul>
+                       </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Input 
                       type="number" 
                       value={item.quantity} 
-                      onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value, 10))}
+                      onChange={(e) => handleItemQuantityChange(index, e.target.value)}
                     />
                   </TableCell>
                   <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
@@ -178,3 +217,5 @@ export default function AddInvoicePage() {
     </Card>
   );
 }
+
+    
