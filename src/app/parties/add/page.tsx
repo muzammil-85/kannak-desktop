@@ -1,0 +1,92 @@
+
+"use client";
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useToast } from '@/hooks/use-toast';
+
+export default function AddPartyPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [name, setName] = useState('');
+  const [type, setType] = useState<'customer' | 'supplier'>('customer');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [openingBalance, setOpeningBalance] = useState('');
+  const [balanceType, setBalanceType] = useState<'receivable' | 'payable'>('receivable');
+
+  const handleSaveParty = () => {
+    if (!name || !phone) {
+      toast({ variant: 'destructive', title: 'Name and phone are required.' });
+      return;
+    }
+    
+    // Logic to save the party would go here.
+    // For now, we'll just show a success message and redirect.
+    
+    toast({ title: 'Party Saved', description: 'The new party has been created successfully.' });
+    router.push('/parties');
+  }
+
+  return (
+    <Card className="max-w-2xl mx-auto">
+      <CardHeader>
+        <CardTitle>Add New Party</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-6">
+        <div className="grid gap-2">
+            <Label>Party Type</Label>
+            <RadioGroup value={type} onValueChange={(v) => setType(v as 'customer' | 'supplier')} className="flex gap-4">
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="customer" id="customer" />
+                    <Label htmlFor="customer">Customer</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="supplier" id="supplier" />
+                    <Label htmlFor="supplier">Supplier</Label>
+                </div>
+            </RadioGroup>
+        </div>
+        <div className="grid gap-2">
+            <Label htmlFor="party-name">Party Name</Label>
+            <Input id="party-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. John Doe" />
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid gap-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 9876543210" />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="email">Email Address (Optional)</Label>
+                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. name@example.com" />
+            </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4 items-end">
+            <div className="grid gap-2">
+                <Label htmlFor="opening-balance">Opening Balance (Optional)</Label>
+                <Input id="opening-balance" type="number" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" />
+            </div>
+            <RadioGroup value={balanceType} onValueChange={(v) => setBalanceType(v as 'receivable' | 'payable')} className="flex gap-4 pb-2.5">
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="receivable" id="receivable" />
+                    <Label htmlFor="receivable">Receivable</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="payable" id="payable" />
+                    <Label htmlFor="payable">Payable</Label>
+                </div>
+            </RadioGroup>
+        </div>
+      </CardContent>
+      <CardFooter className="flex justify-end gap-2">
+        <Button variant="outline" onClick={() => router.push('/parties')}>Cancel</Button>
+        <Button onClick={handleSaveParty}>Save Party</Button>
+      </CardFooter>
+    </Card>
+  );
+}

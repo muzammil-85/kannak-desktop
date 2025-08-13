@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 export default function PartiesPage() {
   const customers = parties.filter((p) => p.type === 'customer');
@@ -87,9 +88,11 @@ export default function PartiesPage() {
             Suppliers
           </TabsTrigger>
         </TabsList>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Party
+        <Button asChild>
+          <Link href="/parties/add">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Party
+          </Link>
         </Button>
       </div>
       <TabsContent value="customers">
