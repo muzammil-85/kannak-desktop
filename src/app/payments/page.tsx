@@ -1,5 +1,6 @@
 "use client";
 
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -9,11 +10,12 @@ import { PlusCircle, TrendingUp, TrendingDown } from 'lucide-react';
 import Link from 'next/link';
 
 export default function PaymentsPage() {
+  const [activeTab, setActiveTab] = useState('payment-in');
   const paymentsIn = payments.filter((p) => p.type === 'in');
   const paymentsOut = payments.filter((p) => p.type === 'out');
 
   return (
-    <Tabs defaultValue="payment-in">
+    <Tabs defaultValue="payment-in" value={activeTab} onValueChange={setActiveTab}>
       <div className="flex items-center justify-between mb-4">
         <TabsList>
           <TabsTrigger value="payment-in">
@@ -26,7 +28,7 @@ export default function PaymentsPage() {
           </TabsTrigger>
         </TabsList>
         <Button asChild>
-          <Link href="/payments/add">
+          <Link href={`/payments/add?type=${activeTab === 'payment-in' ? 'in' : 'out'}`}>
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Payment
           </Link>

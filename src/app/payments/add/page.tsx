@@ -1,8 +1,8 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,10 +13,13 @@ import { parties, formatCurrency } from '@/lib/data';
 import type { Party } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 
-export default function AddPaymentPage() {
+function AddPaymentForm() {
   const router = useRouter();
   const { toast } = useToast();
-  const [paymentType, setPaymentType] = useState<'in' | 'out'>('in');
+  const searchParams = useSearchParams();
+  const paymentTypeParam = searchParams.get('type');
+
+  const [paymentType, setPaymentType] = useState<'in' | 'out'>((paymentTypeParam === 'out' ? 'out' : 'in'));
   const [party, setParty] = useState('');
   const [partyName, setPartyName] = useState('');
   const [partySuggestions, setPartySuggestions] = useState<Party[]>([]);
@@ -24,6 +27,13 @@ export default function AddPaymentPage() {
   const [paymentDate, setPaymentDate] = useState<Date | undefined>(new Date());
   const [description, setDescription] = useState('');
   
+  useEffect(() => {
+    const type = searchParams.get('type');
+    if (type === 'in' || type === 'out') {
+      setPaymentType(type);
+    }
+  }, [searchParams]);
+
   const handlePaymentTypeChange = (value: 'in' | 'out') => {
     setPaymentType(value);
     setParty('');
@@ -83,7 +93,7 @@ export default function AddPaymentPage() {
       <CardContent className="grid gap-6">
         <div className="grid gap-2">
             <Label>Payment Type</Label>
-             <RadioGroup defaultValue="in" onValueChange={(v) => handlePaymentTypeChange(v as 'in' | 'out')} className="flex gap-4">
+             <RadioGroup value={paymentType} onValueChange={(v) => handlePaymentTypeChange(v as 'in' | 'out')} className="flex gap-4">
                 <div className="flex items-center space-x-2">
                     <RadioGroupItem value="in" id="in" />
                     <Label htmlFor="in">Payment In (Receipt)</Label>
@@ -142,4 +152,13 @@ export default function AddPaymentPage() {
       </CardFooter>
     </Card>
   );
+}
+
+
+export default function AddPaymentPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <AddPaymentForm />
+        </Suspense>
+    )
 }
