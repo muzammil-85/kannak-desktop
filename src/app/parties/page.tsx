@@ -37,14 +37,20 @@ export default function PartiesPage() {
             <List className="mr-2 h-4 w-4" /> View Transactions
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem>
-            <Phone className="mr-2 h-4 w-4" /> Call
+        <DropdownMenuItem asChild>
+            <a href={`tel:${party.phone}`}>
+                <Phone className="mr-2 h-4 w-4" /> Call
+            </a>
         </DropdownMenuItem>
-        <DropdownMenuItem>
-            <Mail className="mr-2 h-4 w-4" /> Email
+        <DropdownMenuItem asChild>
+            <a href={`mailto:${party.email}`}>
+                <Mail className="mr-2 h-4 w-4" /> Email
+            </a>
         </DropdownMenuItem>
-        <DropdownMenuItem>
-            <MessageSquare className="mr-2 h-4 w-4" /> WhatsApp
+        <DropdownMenuItem asChild>
+            <a href={`https://wa.me/${party.phone}`} target="_blank" rel="noopener noreferrer">
+                <MessageSquare className="mr-2 h-4 w-4" /> WhatsApp
+            </a>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
