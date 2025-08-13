@@ -84,7 +84,9 @@ export default function AddInvoicePage() {
     let currentNum = parseInt(parts[1]);
     
     if (e.key === 'ArrowUp') {
-        if (currentNum > latestInvoiceNum) return;
+        const nextNum = currentNum + 1;
+        const nextInvoiceExists = existingInvoices.some(inv => inv.invoiceNumber.toLowerCase() === `${parts[0]}-${nextNum.toString().padStart(3, '0')}`.toLowerCase());
+        if (currentNum >= latestInvoiceNum && !nextInvoiceExists) return;
         currentNum++;
     } else if (e.key === 'ArrowDown') {
         if (currentNum > 1) currentNum--;
@@ -124,6 +126,12 @@ export default function AddInvoicePage() {
     setInvoiceItems([...invoiceItems, { itemId: '', name: '', quantity: 1, price: 0 }]);
   };
 
+  const handleItemFocus = (index: number) => {
+    if (invoiceItems[index].name.length === 0) {
+        setItemSuggestions({ ...itemSuggestions, [index]: items });
+    }
+  };
+
   const handleItemTextChange = (index: number, value: string) => {
     const newItems = [...invoiceItems];
     newItems[index].name = value;
@@ -136,9 +144,7 @@ export default function AddInvoicePage() {
       );
       setItemSuggestions({ ...itemSuggestions, [index]: filteredItems });
     } else {
-      const newItemSuggestions = { ...itemSuggestions };
-      delete newItemSuggestions[index];
-      setItemSuggestions(newItemSuggestions);
+      setItemSuggestions({ ...itemSuggestions, [index]: items });
     }
   };
 
@@ -265,11 +271,13 @@ export default function AddInvoicePage() {
                         placeholder="Type to search an item"
                         value={item.name}
                         onChange={(e) => handleItemTextChange(index, e.target.value)}
+                        onFocus={() => handleItemFocus(index)}
+                        onBlur={() => setTimeout(() => setItemSuggestions(prev => ({...prev, [index]: []})), 150)}
                         autoComplete="off"
                       />
                       {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
                          <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
-                           <ul className="py-1">
+                           <ul className="py-1 max-h-48 overflow-y-auto">
                              {itemSuggestions[index].map(i => (
                                <li
                                  key={i.id}
@@ -335,3 +343,5 @@ export default function AddInvoicePage() {
     </Card>
   );
 }
+
+    
