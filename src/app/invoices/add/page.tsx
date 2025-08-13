@@ -85,8 +85,7 @@ export default function AddInvoicePage() {
     
     if (e.key === 'ArrowUp') {
         const nextNum = currentNum + 1;
-        const nextInvoiceExists = existingInvoices.some(inv => inv.invoiceNumber.toLowerCase() === `${parts[0]}-${nextNum.toString().padStart(3, '0')}`.toLowerCase());
-        if (currentNum >= latestInvoiceNum && !nextInvoiceExists) return;
+        if (nextNum > latestInvoiceNum + 1) return;
         currentNum++;
     } else if (e.key === 'ArrowDown') {
         if (currentNum > 1) currentNum--;
@@ -343,5 +342,3 @@ export default function AddInvoicePage() {
     </Card>
   );
 }
-
-    
