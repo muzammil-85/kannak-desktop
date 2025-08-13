@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -13,8 +14,30 @@ import { PlusCircle, Trash2, X } from 'lucide-react';
 
 export default function AddInvoicePage() {
   const [customer, setCustomer] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [suggestions, setSuggestions] = useState<(typeof parties)>([]);
   const [invoiceDate, setInvoiceDate] = useState<Date | undefined>(new Date());
   const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; quantity: number; price: number }[]>([]);
+
+  const handleCustomerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setCustomerName(value);
+    setCustomer('');
+    if (value.length > 0) {
+      const filteredCustomers = parties.filter(p =>
+        p.type === 'customer' && p.name.toLowerCase().includes(value.toLowerCase())
+      );
+      setSuggestions(filteredCustomers);
+    } else {
+      setSuggestions([]);
+    }
+  };
+
+  const handleSelectCustomer = (selectedParty: typeof parties[0]) => {
+    setCustomer(selectedParty.id);
+    setCustomerName(selectedParty.name);
+    setSuggestions([]);
+  };
 
   const handleAddItem = () => {
     setInvoiceItems([...invoiceItems, { itemId: '', quantity: 1, price: 0 }]);
@@ -47,18 +70,30 @@ export default function AddInvoicePage() {
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="grid md:grid-cols-2 gap-4">
-          <div className="grid gap-2">
+          <div className="grid gap-2 relative">
             <Label htmlFor="customer">Customer</Label>
-            <Select onValueChange={setCustomer}>
-                <SelectTrigger>
-                    <SelectValue placeholder="Select a customer" />
-                </SelectTrigger>
-                <SelectContent>
-                    {parties.filter(p => p.type === 'customer').map(c => (
-                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <Input
+              id="customer"
+              value={customerName}
+              onChange={handleCustomerChange}
+              placeholder="Type to search for a customer"
+              autoComplete="off"
+            />
+            {suggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 z-10 mt-1 bg-card border rounded-md shadow-lg">
+                <ul className="py-1">
+                  {suggestions.map(c => (
+                    <li
+                      key={c.id}
+                      className="px-3 py-2 cursor-pointer hover:bg-accent"
+                      onClick={() => handleSelectCustomer(c)}
+                    >
+                      {c.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="invoice-date">Invoice Date</Label>
