@@ -2,7 +2,7 @@
 "use client";
 
 import React from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -21,8 +21,10 @@ import {
 
 type CombinedTransaction = (Invoice | Purchase | Payment) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' };
 
-export default function PartyTransactionsPage({ params }: { params: { id: string } }) {
-  const party = parties.find(p => p.id === params.id);
+export default function PartyTransactionsPage() {
+  const params = useParams();
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const party = parties.find(p => p.id === id);
 
   if (!party) {
     notFound();
