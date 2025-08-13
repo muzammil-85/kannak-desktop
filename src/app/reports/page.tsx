@@ -84,7 +84,8 @@ function ReportsContent() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem onClick={handleExport}>Export as XLS</DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExport}>Export as CSV</DropdownMenuItem>
+              <DropdownMenuItem disabled>Export as PDF</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
