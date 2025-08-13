@@ -1,0 +1,62 @@
+import type { Item, Party, Invoice, Purchase, Expense, Payment, Notification } from '@/types';
+import { subDays, format } from 'date-fns';
+
+export const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+  }).format(amount);
+};
+
+export const formatDate = (date: Date) => {
+  return format(date, 'dd/MM/yyyy');
+};
+
+export const items: Item[] = [
+  { id: '1', name: 'Premium Grade Cement', price: 450, unit: 'bag', stock: 150, category: 'Building Materials' },
+  { id: '2', name: 'TMT Steel Bars (12mm)', price: 65, unit: 'kg', stock: 8, category: 'Building Materials' },
+  { id: '3', name: 'River Sand', price: 2000, unit: 'ton', stock: 30, category: 'Building Materials' },
+  { id: '4', name: 'LED Bulb (9W)', price: 120, unit: 'pcs', stock: 5, category: 'Electricals' },
+  { id: '5', name: 'PVC Pipe (4 inch)', price: 350, unit: 'meter', stock: 80, category: 'Plumbing' },
+  { id: '6', name: 'Emulsion Paint (White)', price: 1500, unit: 'liter', stock: 45, category: 'Paints' },
+  { id: '7', name: 'Safety Helmet', price: 250, unit: 'pcs', stock: 9, category: 'Safety Gear'},
+];
+
+export const lowStockItems: Item[] = items.filter(item => item.stock < 10);
+
+export const parties: Party[] = [
+  { id: '1', name: 'ABC Constructions', type: 'customer', balance: 15000, phone: '9876543210', email: 'contact@abc.com' },
+  { id: '2', name: 'Sree Ram Steels', type: 'supplier', balance: -25000, phone: '9123456789', email: 'sales@sreeram.com' },
+  { id: '3', name: 'Prestige Plumbing', type: 'customer', balance: 5000, phone: '9988776655', email: 'prestige@plumbing.com' },
+  { id: '4', name: 'Global Paints Inc.', type: 'supplier', balance: -8000, phone: '9876501234', email: 'globalpaints@gpi.com' },
+];
+
+export const invoices: Invoice[] = [
+  { id: '1', invoiceNumber: 'INV-001', customerName: 'ABC Constructions', date: formatDate(subDays(new Date(), 2)), amount: 7500, status: 'Paid' },
+  { id: '2', invoiceNumber: 'INV-002', customerName: 'Prestige Plumbing', date: formatDate(subDays(new Date(), 5)), amount: 12000, status: 'Unpaid' },
+  { id: '3', invoiceNumber: 'INV-003', customerName: 'ABC Constructions', date: formatDate(subDays(new Date(), 10)), amount: 5000, status: 'Partial' },
+];
+
+export const purchases: Purchase[] = [
+    { id: '1', purchaseNumber: 'PUR-001', supplierName: 'Sree Ram Steels', date: formatDate(subDays(new Date(), 3)), amount: 25000, status: 'Unpaid' },
+    { id: '2', purchaseNumber: 'PUR-002', supplierName: 'Global Paints Inc.', date: formatDate(subDays(new Date(), 7)), amount: 8000, status: 'Paid' },
+];
+
+export const expenses: Expense[] = [
+  { id: '1', date: formatDate(subDays(new Date(), 1)), description: 'Diesel for generator', category: 'Fuel', amount: 1200 },
+  { id: '2', date: formatDate(subDays(new Date(), 2)), description: 'Team Lunch', category: 'Food', amount: 850 },
+  { id: '3', date: formatDate(subDays(new Date(), 4)), description: 'Office stationery', category: 'Supplies', amount: 500 },
+  { id: '4', date: formatDate(subDays(new Date(), 6)), description: 'Site transportation', category: 'Travel', amount: 2000 },
+];
+
+export const payments: Payment[] = [
+    { id: '1', date: formatDate(subDays(new Date(), 2)), partyName: 'ABC Constructions', amount: 7500, type: 'in' },
+    { id: '2', date: formatDate(subDays(new Date(), 7)), partyName: 'Global Paints Inc.', amount: 8000, type: 'out' },
+    { id: '3', date: formatDate(subDays(new Date(), 10)), partyName: 'ABC Constructions', amount: 2500, type: 'in' },
+];
+
+export const notifications: Notification[] = [
+    { id: '1', message: 'Invoice INV-002 is overdue.', read: false, date: new Date() },
+    { id: '2', message: 'TMT Steel Bars stock is low.', read: false, date: subDays(new Date(), 1)},
+    { id: '3', message: 'Payment of ₹8000 made to Global Paints Inc.', read: true, date: subDays(new Date(), 7)},
+];

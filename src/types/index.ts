@@ -1,0 +1,58 @@
+export type Item = {
+  id: string;
+  name: string;
+  price: number;
+  unit: string;
+  stock: number;
+  category: string;
+};
+
+export type Party = {
+  id: string;
+  name: string;
+  type: 'customer' | 'supplier';
+  balance: number;
+  phone: string;
+  email: string;
+};
+
+export type Invoice = {
+  id: string;
+  invoiceNumber: string;
+  customerName: string;
+  date: string;
+  amount: number;
+  status: 'Paid' | 'Unpaid' | 'Partial';
+};
+
+export type Purchase = {
+  id: string;
+  purchaseNumber: string;
+  supplierName: string;
+  date: string;
+  amount: number;
+  status: 'Paid' | 'Unpaid' | 'Partial';
+};
+
+export type Expense = {
+  id: string;
+  date: string;
+  description: string;
+  category: string;
+  amount: number;
+};
+
+export type Payment = {
+  id: string;
+  date: string;
+  partyName: string;
+  amount: number;
+  type: 'in' | 'out';
+};
+
+export type Notification = {
+  id: string;
+  message: string;
+  read: boolean;
+  date: Date;
+};

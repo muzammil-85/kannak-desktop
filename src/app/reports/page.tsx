@@ -1,0 +1,152 @@
+"use client";
+
+import React, { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { invoices, purchases, expenses, formatCurrency } from '@/lib/data';
+import { FileDown, BarChart2 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+const reportTabs = [
+  { value: 'Sales', label: 'Sales' },
+  { value: 'Purchases', label: 'Purchases' },
+  { value: 'Expenses', label: 'Expenses' },
+  { value: 'Daybook', label: 'Daybook' },
+];
+
+function ReportsContent() {
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('type') || 'Sales');
+
+  useEffect(() => {
+    const type = searchParams.get('type');
+    if (type && reportTabs.some(tab => tab.value === type)) {
+      setActiveTab(type);
+    }
+  }, [searchParams]);
+
+  return (
+    <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <div className="flex flex-col md:flex-row items-center justify-between mb-4 gap-4">
+        <TabsList>
+          {reportTabs.map(tab => (
+            <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
+          ))}
+        </TabsList>
+        <div className="flex items-center gap-2">
+           {/* DateRangePicker can be implemented here */}
+           <Button variant="outline">This Month</Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button>
+                <FileDown className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem>Export as PDF</DropdownMenuItem>
+              <DropdownMenuItem>Export as XLS</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+             <BarChart2 className="mr-2 h-5 w-5" />
+            {activeTab} Report
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TabsContent value="Sales">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Invoice #</TableHead>
+                        <TableHead>Customer</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {invoices.map((invoice) => (
+                        <TableRow key={invoice.id}>
+                            <TableCell>{invoice.invoiceNumber}</TableCell>
+                            <TableCell>{invoice.customerName}</TableCell>
+                            <TableCell>{invoice.date}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(invoice.amount)}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+          </TabsContent>
+          <TabsContent value="Purchases">
+             <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Purchase #</TableHead>
+                        <TableHead>Supplier</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {purchases.map((purchase) => (
+                        <TableRow key={purchase.id}>
+                            <TableCell>{purchase.purchaseNumber}</TableCell>
+                            <TableCell>{purchase.supplierName}</TableCell>
+                            <TableCell>{purchase.date}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(purchase.amount)}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+          </TabsContent>
+          <TabsContent value="Expenses">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {expenses.map((expense) => (
+                        <TableRow key={expense.id}>
+                            <TableCell>{expense.date}</TableCell>
+                            <TableCell>{expense.description}</TableCell>
+                            <TableCell>{expense.category}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+          </TabsContent>
+          <TabsContent value="Daybook">
+            <p className="text-muted-foreground text-center py-8">Daybook transaction log will be shown here.</p>
+          </TabsContent>
+        </CardContent>
+      </Card>
+    </Tabs>
+  );
+}
+
+
+export default function ReportsPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <ReportsContent />
+        </Suspense>
+    )
+}
