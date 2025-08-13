@@ -18,8 +18,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { categorizeExpense } from '@/ai/flows/ai-expense-tracking';
-import { debounce } from 'lodash';
 import { Badge } from '@/components/ui/badge';
 
 function AddExpenseDialog() {
@@ -27,34 +25,14 @@ function AddExpenseDialog() {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
-  const [isCategorizing, setIsCategorizing] = useState(false);
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
   const [expenseCategories, setExpenseCategories] = useState(allCategories);
 
   const { toast } = useToast();
 
-  const debouncedCategorize = useCallback(
-    debounce(async (desc: string) => {
-      if (!desc) return;
-      setIsCategorizing(true);
-      try {
-        const result = await categorizeExpense({ description: desc });
-        if (result.category) {
-          setCategory(result.category);
-        }
-      } catch (error) {
-        console.error('Failed to categorize expense:', error);
-      } finally {
-        setIsCategorizing(false);
-      }
-    }, 1000),
-    []
-  );
-
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDescription = e.target.value;
     setDescription(newDescription);
-    debouncedCategorize(newDescription);
   };
   
   const handleCategoryFocus = () => {
@@ -121,7 +99,7 @@ function AddExpenseDialog() {
                     onChange={handleCategoryChange} 
                     onFocus={handleCategoryFocus}
                     onBlur={() => setTimeout(() => setCategorySuggestions([]), 150)}
-                    placeholder={isCategorizing ? "AI is thinking..." : "e.g., Fuel"} 
+                    placeholder="e.g., Fuel" 
                     autoComplete="off"
                  />
                  {categorySuggestions.length > 0 && (
