@@ -1,16 +1,23 @@
+
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { salesReturns, formatCurrency } from '@/lib/data';
+import { salesReturns as allSalesReturns, formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import type { SalesReturn } from '@/types';
 
 export default function SalesReturnsPage() {
+  const [salesReturns, setSalesReturns] = useState<SalesReturn[]>([]);
+
+  useEffect(() => {
+    setSalesReturns(allSalesReturns);
+  }, []);
+
   const getStatusVariant = (status: SalesReturn['status']) => {
     switch (status) {
       case 'Refunded': return 'default';
