@@ -15,6 +15,8 @@ export const formatDate = (date: Date | string) => {
   return format(date, 'dd/MM/yyyy');
 };
 
+const baseDate = new Date();
+
 export const items: Item[] = [
   { id: '1', name: 'Premium Grade Cement', price: 450, unit: 'bag', stock: 150, category: 'Building Materials' },
   { id: '2', name: 'TMT Steel Bars (12mm)', price: 65, unit: 'kg', stock: 8, category: 'Building Materials' },
@@ -40,7 +42,7 @@ export const invoices: Invoice[] = [
     invoiceNumber: 'INV-001', 
     customerId: '1', 
     customerName: 'ABC Constructions', 
-    date: formatDate(subDays(new Date(), 2)), 
+    date: formatDate(subDays(baseDate, 2)), 
     amount: 7500, 
     status: 'Paid',
     items: [
@@ -54,7 +56,7 @@ export const invoices: Invoice[] = [
     invoiceNumber: 'INV-002', 
     customerId: '3',
     customerName: 'Prestige Plumbing', 
-    date: formatDate(subDays(new Date(), 5)), 
+    date: formatDate(subDays(baseDate, 5)), 
     amount: 12000, 
     status: 'Unpaid',
     items: [
@@ -67,7 +69,7 @@ export const invoices: Invoice[] = [
     invoiceNumber: 'INV-003', 
     customerId: '1',
     customerName: 'ABC Constructions', 
-    date: formatDate(subDays(new Date(), 10)), 
+    date: formatDate(subDays(baseDate, 10)), 
     amount: 5000, 
     status: 'Partial',
     items: [
@@ -83,7 +85,7 @@ export const salesReturns: SalesReturn[] = [
         invoiceNumber: 'INV-001',
         customerId: '1',
         customerName: 'ABC Constructions',
-        date: formatDate(subDays(new Date(), 1)),
+        date: formatDate(subDays(baseDate, 1)),
         amount: 450,
         status: 'Refunded',
         items: [{ itemId: '1', quantity: 1, price: 450 }],
@@ -91,27 +93,27 @@ export const salesReturns: SalesReturn[] = [
 ];
 
 export const purchases: Purchase[] = [
-    { id: '1', purchaseNumber: 'PUR-001', supplierName: 'Sree Ram Steels', date: formatDate(subDays(new Date(), 3)), amount: 25000, status: 'Unpaid' },
-    { id: '2', purchaseNumber: 'PUR-002', supplierName: 'Global Paints Inc.', date: formatDate(subDays(new Date(), 7)), amount: 8000, status: 'Paid' },
+    { id: '1', purchaseNumber: 'PUR-001', supplierName: 'Sree Ram Steels', date: formatDate(subDays(baseDate, 3)), amount: 25000, status: 'Unpaid' },
+    { id: '2', purchaseNumber: 'PUR-002', supplierName: 'Global Paints Inc.', date: formatDate(subDays(baseDate, 7)), amount: 8000, status: 'Paid' },
 ];
 
 export const expenses: Expense[] = [
-  { id: '1', date: formatDate(subDays(new Date(), 1)), description: 'Diesel for generator', category: 'Fuel', amount: 1200 },
-  { id: '2', date: formatDate(subDays(new Date(), 2)), description: 'Team Lunch', category: 'Food', amount: 850 },
-  { id: '3', date: formatDate(subDays(new Date(), 4)), description: 'Office stationery', category: 'Supplies', amount: 500 },
-  { id: '4', date: formatDate(subDays(new Date(), 6)), description: 'Site transportation', category: 'Travel', amount: 2000 },
+  { id: '1', date: formatDate(subDays(baseDate, 1)), description: 'Diesel for generator', category: 'Fuel', amount: 1200 },
+  { id: '2', date: formatDate(subDays(baseDate, 2)), description: 'Team Lunch', category: 'Food', amount: 850 },
+  { id: '3', date: formatDate(subDays(baseDate, 4)), description: 'Office stationery', category: 'Supplies', amount: 500 },
+  { id: '4', date: formatDate(subDays(baseDate, 6)), description: 'Site transportation', category: 'Travel', amount: 2000 },
 ];
 
 export const expenseCategories: string[] = Array.from(new Set(expenses.map(e => e.category)));
 
 export const payments: Payment[] = [
-    { id: '1', date: formatDate(subDays(new Date(), 2)), partyName: 'ABC Constructions', amount: 7500, type: 'in' },
-    { id: '2', date: formatDate(subDays(new Date(), 7)), partyName: 'Global Paints Inc.', amount: 8000, type: 'out' },
-    { id: '3', date: formatDate(subDays(new Date(), 10)), partyName: 'ABC Constructions', amount: 2500, type: 'in' },
+    { id: '1', date: formatDate(subDays(baseDate, 2)), partyName: 'ABC Constructions', amount: 7500, type: 'in' },
+    { id: '2', date: formatDate(subDays(baseDate, 7)), partyName: 'Global Paints Inc.', amount: 8000, type: 'out' },
+    { id: '3', date: formatDate(subDays(baseDate, 10)), partyName: 'ABC Constructions', amount: 2500, type: 'in' },
 ];
 
 export const notifications: Notification[] = [
-    { id: '1', message: 'Invoice INV-002 is overdue.', read: false, date: new Date() },
-    { id: '2', message: 'TMT Steel Bars stock is low.', read: false, date: subDays(new Date(), 1)},
-    { id: '3', message: 'Payment of ₹8000 made to Global Paints Inc.', read: true, date: subDays(new Date(), 7)},
+    { id: '1', message: 'Invoice INV-002 is overdue.', read: false, date: baseDate },
+    { id: '2', message: 'TMT Steel Bars stock is low.', read: false, date: subDays(baseDate, 1)},
+    { id: '3', message: 'Payment of ₹8000 made to Global Paints Inc.', read: true, date: subDays(baseDate, 7)},
 ];

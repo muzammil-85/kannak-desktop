@@ -1,15 +1,23 @@
+
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { invoices, formatCurrency } from '@/lib/data';
+import { invoices as allInvoices, formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
+import type { Invoice } from '@/types';
 
 export default function InvoicesPage() {
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+
+  useEffect(() => {
+    setInvoices(allInvoices);
+  }, []);
+
   const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial') => {
     switch (status) {
       case 'Paid': return 'default';
