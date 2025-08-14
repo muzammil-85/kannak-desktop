@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { lowStockItems, formatCurrency, invoices, purchases, expenses } from "@/lib/data";
-import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight } from "lucide-react";
+import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight, BarChartHorizontal } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useMemo, useState, useEffect } from "react";
@@ -17,13 +17,6 @@ const quickActions = [
   { label: "Add Expense", icon: MinusCircle, href: "/expenses" },
   { label: "Add Purchase", icon: ShoppingCart, href: "/purchases/add"},
   { label: "Payments", icon: ArrowLeftRight, href: "/payments" },
-];
-
-const summaryStats = [
-  { title: "Today's Sales", value: formatCurrency(1250.50), icon: TrendingUp, color: "text-green-500" },
-  { title: "Today's Purchases", value: formatCurrency(600), icon: TrendingDown, color: "text-red-500" },
-  { title: "Income", value: formatCurrency(850.50), icon: DollarSign, color: "text-blue-500" },
-  { title: "Expenses", value: formatCurrency(420), icon: ShoppingCart, color: "text-orange-500" },
 ];
 
 export default function DashboardPage() {
@@ -39,6 +32,20 @@ export default function DashboardPage() {
       .sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime())
       .slice(0, 5);
     setRecentTransactions(sorted);
+  }, []);
+
+  const summaryStats = useMemo(() => {
+    const totalSales = invoices.reduce((sum, inv) => sum + inv.amount, 0);
+    const totalPurchases = purchases.reduce((sum, pur) => sum + pur.amount, 0);
+    const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+    const totalProfit = totalSales - totalPurchases - totalExpenses;
+
+    return [
+      { title: "Today's Sales", value: formatCurrency(1250.50), icon: TrendingUp, color: "text-green-500" },
+      { title: "Today's Purchases", value: formatCurrency(600), icon: TrendingDown, color: "text-red-500" },
+      { title: "Total Profit", value: formatCurrency(totalProfit), icon: BarChartHorizontal, color: totalProfit >= 0 ? "text-green-500" : "text-red-500" },
+      { title: "Expenses", value: formatCurrency(420), icon: ShoppingCart, color: "text-orange-500" },
+    ];
   }, []);
 
   return (
