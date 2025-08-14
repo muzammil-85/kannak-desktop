@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore, startOfDay } from 'date-fns';
 import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn } from '@/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -422,7 +423,7 @@ function ReportsContent() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredSales.map((invoice) => (
+                                {filteredSales.length > 0 ? filteredSales.map((invoice) => (
                                     <TableRow key={invoice.id}>
                                         <TableCell>
                                             <Link href={`/invoices/add?invoiceNumber=${invoice.invoiceNumber}`} className="text-primary hover:underline">
@@ -433,7 +434,13 @@ function ReportsContent() {
                                         <TableCell>{invoice.date}</TableCell>
                                         <TableCell className="text-right">{formatCurrency(invoice.amount)}</TableCell>
                                     </TableRow>
-                                ))}
+                                )) : (
+                                    <TableRow>
+                                        <TableCell colSpan={4}>
+                                            <EmptyState message="No sales invoices found." />
+                                        </TableCell>
+                                    </TableRow>
+                                )}
                             </TableBody>
                         </Table>
                     </div>
@@ -449,7 +456,7 @@ function ReportsContent() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredSalesReturns.map((sreturn) => (
+                                {filteredSalesReturns.length > 0 ? filteredSalesReturns.map((sreturn) => (
                                     <TableRow key={sreturn.id}>
                                         <TableCell>
                                             <Link href={`/sales-returns/add?returnNumber=${sreturn.returnNumber}`} className="text-primary hover:underline">
@@ -460,7 +467,13 @@ function ReportsContent() {
                                         <TableCell>{sreturn.date}</TableCell>
                                         <TableCell className="text-right">{formatCurrency(sreturn.amount)}</TableCell>
                                     </TableRow>
-                                ))}
+                                )) : (
+                                    <TableRow>
+                                        <TableCell colSpan={4}>
+                                            <EmptyState message="No sales returns found." />
+                                        </TableCell>
+                                    </TableRow>
+                                )}
                             </TableBody>
                         </Table>
                     </div>
@@ -482,7 +495,7 @@ function ReportsContent() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredPurchases.map((purchase) => (
+                            {filteredPurchases.length > 0 ? filteredPurchases.map((purchase) => (
                                 <TableRow key={purchase.id}>
                                     <TableCell>
                                         <Link href={`/purchases/add?purchaseNumber=${purchase.purchaseNumber}`} className="text-primary hover:underline">
@@ -493,7 +506,13 @@ function ReportsContent() {
                                     <TableCell>{purchase.date}</TableCell>
                                     <TableCell className="text-right">{formatCurrency(purchase.amount)}</TableCell>
                                 </TableRow>
-                            ))}
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={4}>
+                                        <EmptyState message="No purchases found." />
+                                    </TableCell>
+                                </TableRow>
+                            )}
                         </TableBody>
                     </Table>
                 </div>
@@ -509,7 +528,7 @@ function ReportsContent() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredPurchaseReturns.map((preturn) => (
+                            {filteredPurchaseReturns.length > 0 ? filteredPurchaseReturns.map((preturn) => (
                                 <TableRow key={preturn.id}>
                                     <TableCell>
                                         <Link href={`/purchase-returns/add?returnNumber=${preturn.returnNumber}`} className="text-primary hover:underline">
@@ -520,7 +539,13 @@ function ReportsContent() {
                                     <TableCell>{preturn.date}</TableCell>
                                     <TableCell className="text-right">{formatCurrency(preturn.amount)}</TableCell>
                                 </TableRow>
-                            ))}
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={4}>
+                                        <EmptyState message="No purchase returns found." />
+                                    </TableCell>
+                                </TableRow>
+                            )}
                         </TableBody>
                     </Table>
                 </div>
@@ -539,7 +564,7 @@ function ReportsContent() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredExpenses.map((expense) => (
+                        {filteredExpenses.length > 0 ? filteredExpenses.map((expense) => (
                             <TableRow key={expense.id}>
                                 <TableCell>{expense.date}</TableCell>
                                 <TableCell>
@@ -550,7 +575,13 @@ function ReportsContent() {
                                 <TableCell>{expense.category}</TableCell>
                                 <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                             </TableRow>
-                        ))}
+                        )) : (
+                            <TableRow>
+                                <TableCell colSpan={4}>
+                                    <EmptyState message="No expenses found." />
+                                </TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
             </TabsContent>
@@ -586,7 +617,7 @@ function ReportsContent() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {daybookTransactions.map((tx, index) => (
+                        {daybookTransactions.length > 0 ? daybookTransactions.map((tx, index) => (
                             <TableRow key={index}>
                                 <TableCell>{tx.date}</TableCell>
                                 <TableCell>{tx.type}</TableCell>
@@ -606,7 +637,13 @@ function ReportsContent() {
                                 <TableCell>{tx.party}</TableCell>
                                 <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
                             </TableRow>
-                        ))}
+                        )) : (
+                            <TableRow>
+                                <TableCell colSpan={5}>
+                                    <EmptyState message="No transactions found." />
+                                </TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
             </TabsContent>
@@ -625,3 +662,5 @@ export default function ReportsPage() {
         </Suspense>
     )
 }
+
+    
