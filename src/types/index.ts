@@ -16,6 +16,7 @@ export type Party = {
   balance: number;
   phone: string;
   email: string;
+  address?: string;
 };
 
 export type InvoiceItem = {

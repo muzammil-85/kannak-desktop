@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
 
@@ -22,6 +23,7 @@ function AddPartyForm() {
   const [type, setType] = useState<'customer' | 'supplier'>(partyTypeParam === 'suppliers' ? 'supplier' : 'customer');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [address, setAddress] = useState('');
   const [openingBalance, setOpeningBalance] = useState('');
   const [balanceType, setBalanceType] = useState<'receivable' | 'payable'>('receivable');
 
@@ -84,6 +86,10 @@ function AddPartyForm() {
                 <Label htmlFor="email">Email Address (Optional)</Label>
                 <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. name@example.com" />
             </div>
+        </div>
+        <div className="grid gap-2">
+            <Label htmlFor="address">Address (Optional)</Label>
+            <Textarea id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Enter party's full address" />
         </div>
         <div className="grid md:grid-cols-2 gap-4 items-end">
             <div className="grid gap-2">
