@@ -1,12 +1,12 @@
 
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { parties, formatCurrency } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle, Users, Building, Phone, Mail, MessageSquare, List, Search } from 'lucide-react';
 import {
   DropdownMenu,
@@ -18,10 +18,27 @@ import { MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
+import type { Party } from '@/types';
 
 export default function PartiesPage() {
   const [activeTab, setActiveTab] = useState('customers');
   const [searchQuery, setSearchQuery] = useState('');
+  const [parties, setParties] = useState<Party[]>([]);
+
+  useEffect(() => {
+    async function fetchParties() {
+        try {
+            const res = await fetch('/api/v1/parties');
+            if (res.ok) {
+                const data = await res.json();
+                setParties(data.data);
+            }
+        } catch (error) {
+            console.error("Failed to fetch parties:", error);
+        }
+    }
+    fetchParties();
+  }, []);
 
   const filteredParties = useMemo(() => {
     return parties.filter(party => 
@@ -29,12 +46,12 @@ export default function PartiesPage() {
         party.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
         party.email.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  }, [searchQuery]);
+  }, [searchQuery, parties]);
 
   const customers = filteredParties.filter((p) => p.type === 'customer');
   const suppliers = filteredParties.filter((p) => p.type === 'supplier');
 
-  const PartyActions = ({ party }: { party: typeof parties[0] }) => (
+  const PartyActions = ({ party }: { party: Party }) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -67,7 +84,7 @@ export default function PartiesPage() {
     </DropdownMenu>
   );
   
-  const PartyTable = ({ data }: { data: typeof parties }) => (
+  const PartyTable = ({ data }: { data: Party[] }) => (
     <Table>
         <TableHeader>
           <TableRow>
