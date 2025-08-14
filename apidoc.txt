@@ -90,6 +90,35 @@ Response:
     "errMsg": ""
 }
 
+POST /api/v1/parties/create
+Description: Creates a new party (customer or supplier).
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "name": "New Supplier Ltd.",
+    "type": "supplier",
+    "phone": "9876543211",
+    "email": "contact@newsupplier.com",
+    "address": "123 Supplier Lane, Supplier City",
+    "balance": -5000
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "5",
+        "name": "New Supplier Ltd.",
+        "type": "supplier",
+        "balance": -5000,
+        "phone": "9876543211",
+        "email": "contact@newsupplier.com",
+        "address": "123 Supplier Lane, Supplier City"
+    },
+    "errMsg": ""
+}
+
 POST /api/v1/sales-returns/create
 Description: Creates a new sales return.
 Authorization: Bearer {access_token}

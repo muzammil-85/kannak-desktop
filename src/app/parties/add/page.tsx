@@ -31,22 +31,51 @@ function AddPartyForm() {
     const typeParam = searchParams.get('type');
     if (typeParam === 'customers') {
       setType('customer');
+      setBalanceType('receivable');
     } else if (typeParam === 'suppliers') {
       setType('supplier');
+      setBalanceType('payable');
     }
   }, [searchParams]);
 
-  const handleSaveParty = () => {
+  const handleSaveParty = async () => {
     if (!name || !phone) {
       toast({ variant: 'destructive', title: 'Name and phone are required.' });
       return;
     }
     
-    // Logic to save the party would go here.
-    // For now, we'll just show a success message and redirect.
-    
-    toast({ title: 'Party Saved', description: 'The new party has been created successfully.' });
-    router.push('/parties');
+    let balance = parseFloat(openingBalance) || 0;
+    if (balanceType === 'payable') {
+        balance = -balance;
+    }
+
+    const partyData = {
+        name,
+        type,
+        phone,
+        email,
+        address,
+        balance
+    };
+
+    try {
+        const response = await fetch('/api/v1/parties/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(partyData)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.errMsg || 'Failed to save party.');
+        }
+
+        toast({ title: 'Party Saved', description: 'The new party has been created successfully.' });
+        router.push('/parties');
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
   }
 
   return (
