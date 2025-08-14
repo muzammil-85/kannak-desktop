@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function PurchasesPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
@@ -174,8 +175,8 @@ export default function PurchasesPage() {
               </TableRow>
             )) : (
                <TableRow>
-                <TableCell colSpan={5} className="text-center h-24">
-                  No purchases found.
+                <TableCell colSpan={5}>
+                  <EmptyState message="No purchases found." />
                 </TableCell>
               </TableRow>
             )}

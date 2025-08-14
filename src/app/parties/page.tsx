@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import type { Party } from '@/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function PartiesPage() {
   const [activeTab, setActiveTab] = useState('customers');
@@ -113,8 +114,8 @@ export default function PartiesPage() {
             </TableRow>
           )) : (
             <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
-                    No parties found.
+                <TableCell colSpan={4}>
+                    <EmptyState message="No parties found." />
                 </TableCell>
             </TableRow>
           )}

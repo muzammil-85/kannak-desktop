@@ -25,6 +25,7 @@ import { format, parse, isWithinInterval, startOfDay } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { EmptyState } from '@/components/ui/empty-state';
 
 function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Expense) => void }) {
   const [open, setOpen] = useState(false);
@@ -308,8 +309,8 @@ export default function ExpensesPage() {
               </TableRow>
             )) : (
               <TableRow>
-                <TableCell colSpan={4} className="text-center h-24">
-                  No expenses found for the selected filters.
+                <TableCell colSpan={4}>
+                  <EmptyState message="No expenses found for the selected filters." />
                 </TableCell>
               </TableRow>
             )}

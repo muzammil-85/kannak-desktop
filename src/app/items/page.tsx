@@ -20,6 +20,7 @@ import type { Item } from '@/types';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function ItemsPage() {
   const [items, setItems] = useState<Item[]>([]);
@@ -203,8 +204,8 @@ function ItemTable({ items, showStockBadge = false }: { items: any[], showStockB
           </TableRow>
         )) : (
             <TableRow>
-                <TableCell colSpan={4} className="text-center h-24">
-                    No items found for the selected filters.
+                <TableCell colSpan={4}>
+                    <EmptyState message="No items found for the selected filters." />
                 </TableCell>
             </TableRow>
         )}

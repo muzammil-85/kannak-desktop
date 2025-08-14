@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function ActivityLogPage() {
   const [logs, setLogs] = useState<ActivityLog[]>(activityLogs);
@@ -132,8 +133,8 @@ export default function ActivityLogPage() {
               </TableRow>
             )) : (
               <TableRow>
-                <TableCell colSpan={4} className="text-center h-24">
-                  No activity logs found for the selected filters.
+                <TableCell colSpan={4}>
+                  <EmptyState message="No activity logs found for the selected filters." />
                 </TableCell>
               </TableRow>
             )}

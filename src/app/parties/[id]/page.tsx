@@ -22,7 +22,7 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import type { DateRange } from 'react-day-picker';
 import { parse } from 'date-fns';
 import { Label } from '@/components/ui/label';
-
+import { EmptyState } from '@/components/ui/empty-state';
 
 type CombinedTransaction = (Invoice | Purchase | Payment) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' };
 
@@ -217,7 +217,9 @@ export default function PartyTransactionsPage() {
                             </TableRow>
                         )) : (
                             <TableRow>
-                                <TableCell colSpan={5} className="text-center h-24">No transactions found.</TableCell>
+                                <TableCell colSpan={5}>
+                                    <EmptyState message="No transactions found." />
+                                </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
@@ -227,7 +229,3 @@ export default function PartyTransactionsPage() {
     </div>
   );
 }
-
-    
-
-    

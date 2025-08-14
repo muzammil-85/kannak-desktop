@@ -15,6 +15,7 @@ import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function PaymentsPage() {
   const [activeTab, setActiveTab] = useState('payment-in');
@@ -166,13 +167,19 @@ export default function PaymentsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPaymentsIn.map((payment) => (
+                {filteredPaymentsIn.length > 0 ? filteredPaymentsIn.map((payment) => (
                   <TableRow key={payment.id}>
                     <TableCell>{payment.date}</TableCell>
                     <TableCell className="font-medium">{payment.partyName}</TableCell>
                     <TableCell className="text-right text-green-500">{formatCurrency(payment.amount)}</TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                  <TableRow>
+                    <TableCell colSpan={3}>
+                      <EmptyState message="No payments received in this period." />
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -221,13 +228,19 @@ export default function PaymentsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPaymentsOut.map((payment) => (
+                {filteredPaymentsOut.length > 0 ? filteredPaymentsOut.map((payment) => (
                   <TableRow key={payment.id}>
                     <TableCell>{payment.date}</TableCell>
                     <TableCell className="font-medium">{payment.partyName}</TableCell>
                     <TableCell className="text-right text-red-500">{formatCurrency(payment.amount)}</TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                  <TableRow>
+                    <TableCell colSpan={3}>
+                      <EmptyState message="No payments made in this period." />
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
