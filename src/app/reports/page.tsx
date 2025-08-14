@@ -542,7 +542,11 @@ function ReportsContent() {
                         {filteredExpenses.map((expense) => (
                             <TableRow key={expense.id}>
                                 <TableCell>{expense.date}</TableCell>
-                                <TableCell>{expense.description}</TableCell>
+                                <TableCell>
+                                    <Link href={`/expenses`} className="text-primary hover:underline">
+                                        {expense.description}
+                                    </Link>
+                                </TableCell>
                                 <TableCell>{expense.category}</TableCell>
                                 <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                             </TableRow>
