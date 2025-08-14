@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { lowStockItems, formatCurrency, invoices, purchases, expenses } from "@/lib/data";
+import { lowStockItems, formatCurrency, invoices, purchases, expenses, payments } from "@/lib/data";
 import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight, BarChartHorizontal, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -35,28 +35,27 @@ export default function DashboardPage() {
   }, []);
 
   const summaryStats = useMemo(() => {
-    const totalSales = invoices.reduce((sum, inv) => sum + inv.amount, 0);
-    const totalPurchases = purchases.reduce((sum, pur) => sum + pur.amount, 0);
-    const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-    const totalProfit = totalSales - totalPurchases - totalExpenses;
-    
     const now = new Date();
     const thisMonthStart = startOfMonth(now);
     const thisMonthEnd = endOfMonth(now);
-
-    const salesThisMonth = invoices
-        .filter(invoice => {
-            const invoiceDate = parse(invoice.date, 'dd/MM/yyyy', new Date());
-            return isWithinInterval(invoiceDate, { start: thisMonthStart, end: thisMonthEnd });
+    
+    const filterByMonth = (items: any[]) => {
+        return items.filter(item => {
+            const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
+            return isWithinInterval(itemDate, { start: thisMonthStart, end: thisMonthEnd });
         })
-        .reduce((sum, inv) => sum + inv.amount, 0);
+    }
 
+    const salesThisMonth = filterByMonth(invoices).reduce((sum, inv) => sum + inv.amount, 0);
+    const purchasesThisMonth = filterByMonth(purchases).reduce((sum, pur) => sum + pur.amount, 0);
+    const expensesThisMonth = filterByMonth(expenses).reduce((sum, exp) => sum + exp.amount, 0);
+    const paymentsInThisMonth = filterByMonth(payments).filter(p => p.type === 'in').reduce((sum, p) => sum + p.amount, 0);
+    
     return [
-      { title: "Total Sales", value: formatCurrency(totalSales), icon: TrendingUp, color: "text-green-500" },
-      { title: "Total Profit", value: formatCurrency(totalProfit), icon: BarChartHorizontal, color: totalProfit >= 0 ? "text-green-500" : "text-red-500" },
-      { title: "This Month's Sales", value: formatCurrency(salesThisMonth), icon: CalendarClock, color: "text-blue-500" },
-      { title: "Total Purchases", value: formatCurrency(totalPurchases), icon: TrendingDown, color: "text-red-500" },
-      { title: "Total Expenses", value: formatCurrency(totalExpenses), icon: ShoppingCart, color: "text-orange-500" },
+      { title: "This Month's Sales", value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500" },
+      { title: "This Month's Purchases", value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500" },
+      { title: "This Month's Expenses", value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500" },
+      { title: "This Month's Payments In", value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500" },
     ];
   }, []);
 
@@ -73,7 +72,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {summaryStats.map((stat) => (
           <Card key={stat.title} className="shadow-sm hover:shadow-lg transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -82,7 +81,6 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-headline">{stat.value}</div>
-              <p className="text-xs text-muted-foreground">+2.1% from last month</p>
             </CardContent>
           </Card>
         ))}
