@@ -9,7 +9,7 @@ import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, Trendi
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useMemo, useState, useEffect } from "react";
-import { parse, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
+import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 
 const quickActions = [
@@ -38,24 +38,46 @@ export default function DashboardPage() {
     const now = new Date();
     const thisMonthStart = startOfMonth(now);
     const thisMonthEnd = endOfMonth(now);
+    const lastMonthStart = startOfMonth(subMonths(now, 1));
+    const lastMonthEnd = endOfMonth(subMonths(now, 1));
     
-    const filterByMonth = (items: any[]) => {
+    const filterByDateRange = (items: any[], start: Date, end: Date) => {
         return items.filter(item => {
             const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
-            return isWithinInterval(itemDate, { start: thisMonthStart, end: thisMonthEnd });
+            return isWithinInterval(itemDate, { start, end });
         })
     }
-
-    const salesThisMonth = filterByMonth(invoices).reduce((sum, inv) => sum + inv.amount, 0);
-    const purchasesThisMonth = filterByMonth(purchases).reduce((sum, pur) => sum + pur.amount, 0);
-    const expensesThisMonth = filterByMonth(expenses).reduce((sum, exp) => sum + exp.amount, 0);
-    const paymentsInThisMonth = filterByMonth(payments).filter(p => p.type === 'in').reduce((sum, p) => sum + p.amount, 0);
     
+    const calculateTotal = (items: any[]) => items.reduce((sum, item) => sum + item.amount, 0);
+
+    const salesThisMonthItems = filterByDateRange(invoices, thisMonthStart, thisMonthEnd);
+    const salesLastMonthItems = filterByDateRange(invoices, lastMonthStart, lastMonthEnd);
+    const purchasesThisMonthItems = filterByDateRange(purchases, thisMonthStart, thisMonthEnd);
+    const purchasesLastMonthItems = filterByDateRange(purchases, lastMonthStart, lastMonthEnd);
+    const expensesThisMonthItems = filterByDateRange(expenses, thisMonthStart, thisMonthEnd);
+    const expensesLastMonthItems = filterByDateRange(expenses, lastMonthStart, lastMonthEnd);
+    const paymentsInThisMonthItems = filterByDateRange(payments.filter(p => p.type === 'in'), thisMonthStart, thisMonthEnd);
+    const paymentsInLastMonthItems = filterByDateRange(payments.filter(p => p.type === 'in'), lastMonthStart, lastMonthEnd);
+
+    const salesThisMonth = calculateTotal(salesThisMonthItems);
+    const salesLastMonth = calculateTotal(salesLastMonthItems);
+    const purchasesThisMonth = calculateTotal(purchasesThisMonthItems);
+    const purchasesLastMonth = calculateTotal(purchasesLastMonthItems);
+    const expensesThisMonth = calculateTotal(expensesThisMonthItems);
+    const expensesLastMonth = calculateTotal(expensesLastMonthItems);
+    const paymentsInThisMonth = calculateTotal(paymentsInThisMonthItems);
+    const paymentsInLastMonth = calculateTotal(paymentsInLastMonthItems);
+
+    const getChange = (current: number, previous: number) => {
+        if (previous === 0) return current > 0 ? 100 : 0;
+        return ((current - previous) / previous) * 100;
+    };
+
     return [
-      { title: "This Month's Sales", value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500" },
-      { title: "This Month's Purchases", value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500" },
-      { title: "This Month's Expenses", value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500" },
-      { title: "This Month's Payments In", value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500" },
+      { title: "This Month's Sales", value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500", change: getChange(salesThisMonth, salesLastMonth) },
+      { title: "This Month's Purchases", value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500", change: getChange(purchasesThisMonth, purchasesLastMonth) },
+      { title: "This Month's Expenses", value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500", change: getChange(expensesThisMonth, expensesLastMonth) },
+      { title: "This Month's Payments In", value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
     ];
   }, []);
 
@@ -81,6 +103,9 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-headline">{stat.value}</div>
+              <p className="text-xs text-muted-foreground">
+                {stat.change >= 0 ? '+' : ''}{stat.change.toFixed(2)}% from last month
+              </p>
             </CardContent>
           </Card>
         ))}
