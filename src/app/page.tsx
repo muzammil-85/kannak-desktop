@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { lowStockItems, formatCurrency, invoices, purchases, expenses } from "@/lib/data";
-import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight, BarChartHorizontal } from "lucide-react";
+import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight, BarChartHorizontal, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useMemo, useState, useEffect } from "react";
-import { parse } from 'date-fns';
+import { parse, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
 
 
 const quickActions = [
@@ -39,10 +39,22 @@ export default function DashboardPage() {
     const totalPurchases = purchases.reduce((sum, pur) => sum + pur.amount, 0);
     const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
     const totalProfit = totalSales - totalPurchases - totalExpenses;
+    
+    const now = new Date();
+    const thisMonthStart = startOfMonth(now);
+    const thisMonthEnd = endOfMonth(now);
+
+    const salesThisMonth = invoices
+        .filter(invoice => {
+            const invoiceDate = parse(invoice.date, 'dd/MM/yyyy', new Date());
+            return isWithinInterval(invoiceDate, { start: thisMonthStart, end: thisMonthEnd });
+        })
+        .reduce((sum, inv) => sum + inv.amount, 0);
 
     return [
       { title: "Total Sales", value: formatCurrency(totalSales), icon: TrendingUp, color: "text-green-500" },
       { title: "Total Profit", value: formatCurrency(totalProfit), icon: BarChartHorizontal, color: totalProfit >= 0 ? "text-green-500" : "text-red-500" },
+      { title: "This Month's Sales", value: formatCurrency(salesThisMonth), icon: CalendarClock, color: "text-blue-500" },
       { title: "Total Purchases", value: formatCurrency(totalPurchases), icon: TrendingDown, color: "text-red-500" },
       { title: "Total Expenses", value: formatCurrency(totalExpenses), icon: ShoppingCart, color: "text-orange-500" },
     ];
@@ -61,7 +73,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {summaryStats.map((stat) => (
           <Card key={stat.title} className="shadow-sm hover:shadow-lg transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
