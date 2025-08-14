@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -32,7 +33,7 @@ const getPageTitle = (pathname: string) => {
     return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
-export function AppHeader() {
+export function AppHeader({ onLogout }: { onLogout: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -89,7 +90,7 @@ export function AppHeader() {
               <span>Settings</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onSelect={onLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               <span>Logout</span>
             </DropdownMenuItem>
