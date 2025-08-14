@@ -1,14 +1,13 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { items } from '@/lib/data';
 import { ArrowLeft } from 'lucide-react';
 
 export default function AddItemPage() {
@@ -21,8 +20,23 @@ export default function AddItemPage() {
   const [stock, setStock] = useState('');
   const [lowStockAlert, setLowStockAlert] = useState('');
 
-  const [existingCategories, setExistingCategories] = useState([...new Set(items.map(item => item.category))]);
+  const [existingCategories, setExistingCategories] = useState<string[]>([]);
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
+
+  useEffect(() => {
+    async function fetchCategories() {
+      try {
+        const res = await fetch('/api/v1/items/categories');
+        if (res.ok) {
+          const data = await res.json();
+          setExistingCategories(data.data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch categories", error);
+      }
+    }
+    fetchCategories();
+  }, []);
 
   const handleCategoryFocus = () => {
     setCategorySuggestions(existingCategories);
@@ -43,7 +57,7 @@ export default function AddItemPage() {
     setCategorySuggestions([]);
   };
 
-  const handleSaveItem = () => {
+  const handleSaveItem = async () => {
     if (!name || !category || !price || !unit || !stock) {
       toast({ variant: 'destructive', title: 'All fields are required.' });
       return;
@@ -53,15 +67,34 @@ export default function AddItemPage() {
         return;
     }
 
-    if (!existingCategories.find(c => c.toLowerCase() === category.toLowerCase())) {
-        setExistingCategories([...existingCategories, category]);
-    }
+    const itemData = {
+      name,
+      category,
+      price: parseFloat(price),
+      unit,
+      stock: parseInt(stock, 10),
+      lowStockAlert: lowStockAlert ? parseInt(lowStockAlert, 10) : undefined
+    };
 
-    // Logic to save the item would go here.
-    // For now, we'll just show a success message and redirect.
-    
-    toast({ title: 'Item Saved', description: 'Your new item has been created successfully.' });
-    router.push('/items');
+    try {
+      const response = await fetch('/api/v1/items/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(itemData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.errMsg || 'Failed to save item.');
+      }
+
+      toast({ title: 'Item Saved', description: 'Your new item has been created successfully.' });
+      router.push('/items');
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
   }
 
   return (

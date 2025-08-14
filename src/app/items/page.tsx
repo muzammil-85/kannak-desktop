@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { items, formatCurrency } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle, FileDown, AlertTriangle, List, Search } from 'lucide-react';
 import {
   DropdownMenu,
@@ -22,13 +22,36 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 
 export default function ItemsPage() {
+  const [items, setItems] = useState<Item[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState('all-items');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
-  const categories = useMemo(() => ['all', ...Array.from(new Set(items.map(item => item.category)))], []);
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [itemsRes, categoriesRes] = await Promise.all([
+          fetch('/api/v1/items'),
+          fetch('/api/v1/items/categories')
+        ]);
+
+        if (itemsRes.ok) {
+          const itemsData = await itemsRes.json();
+          setItems(itemsData.data);
+        }
+        if (categoriesRes.ok) {
+          const categoriesData = await categoriesRes.json();
+          setCategories(['all', ...categoriesData.data]);
+        }
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    }
+    fetchData();
+  }, []);
   
-  const lowStockItems = useMemo(() => items.filter(item => item.stock < (item.lowStockAlert || 10)), []);
+  const lowStockItems = useMemo(() => items.filter(item => item.stock < (item.lowStockAlert || 10)), [items]);
 
   const filteredItems = useMemo(() => {
     const sourceItems = activeTab === 'all-items' ? items : lowStockItems;
@@ -37,7 +60,7 @@ export default function ItemsPage() {
         const categoryMatch = categoryFilter === 'all' || item.category === categoryFilter;
         return searchMatch && categoryMatch;
     });
-  }, [searchQuery, categoryFilter, activeTab, lowStockItems]);
+  }, [items, lowStockItems, searchQuery, categoryFilter, activeTab]);
 
   const handleExportCSV = (data: Item[]) => {
     const csvHeader = "Item Name,Category,Price,Stock,Unit\n";
@@ -171,7 +194,7 @@ function ItemTable({ items, showStockBadge = false }: { items: any[], showStockB
             <TableCell>{item.category}</TableCell>
             <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
             <TableCell className="text-right">
-              {showStockBadge ? (
+              {showStockBadge && item.stock < (item.lowStockAlert || 10) ? (
                 <Badge variant="destructive">{item.stock} {item.unit}</Badge>
               ) : (
                 `${item.stock} ${item.unit}`

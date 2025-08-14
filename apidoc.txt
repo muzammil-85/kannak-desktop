@@ -387,3 +387,69 @@ Response:
     ],
     "errMsg": ""
 }
+
+POST /api/v1/items/create
+Description: Creates a new item.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "name": "Portland Cement",
+    "category": "Building Materials",
+    "price": 450,
+    "unit": "bag",
+    "stock": 100,
+    "lowStockAlert": 10
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "8",
+        "name": "Portland Cement",
+        "price": 450,
+        "unit": "bag",
+        "stock": 100,
+        "category": "Building Materials",
+        "lowStockAlert": 10
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/items
+Description: Fetches a list of all items.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "name": "Premium Grade Cement",
+            "price": 450,
+            "unit": "bag",
+            "stock": 150,
+            "category": "Building Materials"
+        }
+    ],
+    "errMsg": ""
+}
+
+GET /api/v1/items/categories
+Description: Fetches a list of unique item categories.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [ "Building Materials", "Electricals", "Plumbing", "Paints", "Safety Gear" ],
+    "errMsg": ""
+}
