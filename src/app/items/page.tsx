@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 
 export default function ItemsPage() {
+  const [activeTab, setActiveTab] = useState('all-items');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
@@ -30,20 +31,13 @@ export default function ItemsPage() {
   const lowStockItems = useMemo(() => items.filter(item => item.stock < (item.lowStockAlert || 10)), []);
 
   const filteredItems = useMemo(() => {
-    return items.filter(item => {
+    const sourceItems = activeTab === 'all-items' ? items : lowStockItems;
+    return sourceItems.filter(item => {
         const searchMatch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
         const categoryMatch = categoryFilter === 'all' || item.category === categoryFilter;
         return searchMatch && categoryMatch;
     });
-  }, [searchQuery, categoryFilter]);
-  
-  const filteredLowStockItems = useMemo(() => {
-    return lowStockItems.filter(item => {
-        const searchMatch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
-        const categoryMatch = categoryFilter === 'all' || item.category === categoryFilter;
-        return searchMatch && categoryMatch;
-    });
-  }, [lowStockItems, searchQuery, categoryFilter]);
+  }, [searchQuery, categoryFilter, activeTab, lowStockItems]);
 
   const handleExportCSV = (data: Item[]) => {
     const csvHeader = "Item Name,Category,Price,Stock,Unit\n";
@@ -74,19 +68,21 @@ export default function ItemsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          <Tabs defaultValue="all-items" className="w-full md:w-auto">
-            <TabsList>
-              <TabsTrigger value="all-items">
-                <List className="mr-2 h-4 w-4" />
-                All Items
-              </TabsTrigger>
-              <TabsTrigger value="low-stock">
-                <AlertTriangle className="mr-2 h-4 w-4" />
-                Low Stock
-                <Badge className="ml-2">{lowStockItems.length}</Badge>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div className="w-full md:w-auto">
+             <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList>
+                <TabsTrigger value="all-items">
+                    <List className="mr-2 h-4 w-4" />
+                    All Items
+                </TabsTrigger>
+                <TabsTrigger value="low-stock">
+                    <AlertTriangle className="mr-2 h-4 w-4" />
+                    Low Stock
+                    <Badge className="ml-2">{lowStockItems.length}</Badge>
+                </TabsTrigger>
+                </TabsList>
+            </Tabs>
+          </div>
         <div className="w-full md:w-auto flex gap-2">
           <Button variant="outline" asChild>
             <Link href="/items/add">
@@ -145,28 +141,14 @@ export default function ItemsPage() {
     </div>
 
 
-    <Tabs defaultValue="all-items">
-      <TabsContent value="all-items" className="mt-0">
-        <Card>
-          <CardHeader>
-            <CardTitle>All Items</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ItemTable items={filteredItems} />
-          </CardContent>
-        </Card>
-      </TabsContent>
-      <TabsContent value="low-stock" className="mt-0">
-        <Card>
-          <CardHeader>
-            <CardTitle>Low Stock Items</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ItemTable items={filteredLowStockItems} showStockBadge />
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+    <Card>
+        <CardHeader>
+            <CardTitle>{activeTab === 'all-items' ? 'All Items' : 'Low Stock Items'}</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <ItemTable items={filteredItems} showStockBadge={activeTab === 'low-stock'} />
+        </CardContent>
+    </Card>
     </div>
   );
 }
@@ -199,7 +181,7 @@ function ItemTable({ items, showStockBadge = false }: { items: any[], showStockB
         )) : (
             <TableRow>
                 <TableCell colSpan={4} className="text-center h-24">
-                    No items found.
+                    No items found for the selected filters.
                 </TableCell>
             </TableRow>
         )}
