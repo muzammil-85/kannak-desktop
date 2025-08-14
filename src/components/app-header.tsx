@@ -26,6 +26,8 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { notifications, formatDate } from '@/lib/data';
 import { Badge } from './ui/badge';
+import { Switch } from './ui/switch';
+import { Label } from './ui/label';
 
 const getPageTitle = (pathname: string) => {
     if (pathname === '/') return 'Dashboard';
@@ -36,6 +38,7 @@ const getPageTitle = (pathname: string) => {
 export function AppHeader({ onLogout }: { onLogout: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [isMalayalam, setIsMalayalam] = React.useState(false);
 
   const unreadNotifications = notifications.filter(n => !n.read).length;
 
@@ -46,6 +49,10 @@ export function AppHeader({ onLogout }: { onLogout: () => void }) {
         <h1 className="text-lg font-semibold md:text-2xl font-headline">{getPageTitle(pathname)}</h1>
       </div>
       <div className="flex items-center gap-4">
+        <div className="flex items-center space-x-2">
+            <Label htmlFor="language-toggle" className="text-sm font-medium">മലയാളം</Label>
+            <Switch id="language-toggle" checked={isMalayalam} onCheckedChange={setIsMalayalam} />
+        </div>
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative">
