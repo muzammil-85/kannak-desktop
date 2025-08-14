@@ -1,13 +1,14 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { KanakLogo } from './kanak-logo';
+import { AuthContext } from '@/app/layout';
 
 interface LoginDialogProps {
   onLogin: (username: string) => void;
@@ -18,6 +19,7 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const { toast } = useToast();
+  const authContext = useContext(AuthContext);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +31,7 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
         title: 'Login Successful',
         description: `Welcome back, ${username}!`,
       });
-      onLogin(username);
+      if(authContext) authContext.handleLogin(username);
     } else {
       setError('Invalid username or password.');
     }

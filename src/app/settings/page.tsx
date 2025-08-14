@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AuthContext } from '../layout';
 
 // Mock user data for display purposes
 const mockUsers = [
@@ -22,6 +23,7 @@ const mockUsers = [
 export default function SettingsPage() {
   const { toast } = useToast();
   const [visiblePasswords, setVisiblePasswords] = React.useState<Set<string>>(new Set());
+  const { user } = React.useContext(AuthContext);
 
   const togglePasswordVisibility = (userId: string) => {
     setVisiblePasswords(prev => {
@@ -97,62 +99,66 @@ export default function SettingsPage() {
                   <Button type="submit" variant="outline">Update Password</Button>
                 </form>
               </div>
-              <Separator />
-              <div>
-                <h3 className="font-medium mb-4">Manage Users</h3>
-                <Card className="bg-muted/50">
-                  <CardHeader>
-                    <CardTitle className="text-base">Add New User</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <form onSubmit={handleAddUser} className="flex flex-col md:flex-row gap-4 items-end">
-                       <div className="grid gap-2 flex-1 w-full">
-                          <Label htmlFor="new-username">Username</Label>
-                          <Input id="new-username" required />
-                        </div>
-                        <div className="grid gap-2 flex-1 w-full">
-                          <Label htmlFor="new-user-password">Password</Label>
-                          <Input id="new-user-password" type="password" required />
-                        </div>
-                        <Button type="submit">
-                          <PlusCircle className="mr-2 h-4 w-4" />
-                          Add User
-                        </Button>
-                    </form>
-                  </CardContent>
-                </Card>
+              {user?.username === 'admin' && (
+                <>
+                    <Separator />
+                    <div>
+                        <h3 className="font-medium mb-4">Manage Users</h3>
+                        <Card className="bg-muted/50">
+                        <CardHeader>
+                            <CardTitle className="text-base">Add New User</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={handleAddUser} className="flex flex-col md:flex-row gap-4 items-end">
+                            <div className="grid gap-2 flex-1 w-full">
+                                <Label htmlFor="new-username">Username</Label>
+                                <Input id="new-username" required />
+                                </div>
+                                <div className="grid gap-2 flex-1 w-full">
+                                <Label htmlFor="new-user-password">Password</Label>
+                                <Input id="new-user-password" type="password" required />
+                                </div>
+                                <Button type="submit">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add User
+                                </Button>
+                            </form>
+                        </CardContent>
+                        </Card>
 
-                <div className="mt-4 rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Username</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Password</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {mockUsers.map((user) => (
-                        <TableRow key={user.id}>
-                          <TableCell className="font-medium">{user.username}</TableCell>
-                          <TableCell>{user.role}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                               <span>{visiblePasswords.has(user.id) ? user.password : '••••••••'}</span>
-                               <Button variant="ghost" size="icon" className="h-auto w-auto p-1" onClick={() => togglePasswordVisibility(user.id)}>
-                                 {visiblePasswords.has(user.id) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                               </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                 <CardDescription className="mt-2 text-xs text-destructive">
-                    Note: Displaying passwords is a security risk. This is for demonstration purposes only.
-                  </CardDescription>
-              </div>
+                        <div className="mt-4 rounded-md border">
+                        <Table>
+                            <TableHeader>
+                            <TableRow>
+                                <TableHead>Username</TableHead>
+                                <TableHead>Role</TableHead>
+                                <TableHead>Password</TableHead>
+                            </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                            {mockUsers.map((user) => (
+                                <TableRow key={user.id}>
+                                <TableCell className="font-medium">{user.username}</TableCell>
+                                <TableCell>{user.role}</TableCell>
+                                <TableCell>
+                                    <div className="flex items-center gap-2">
+                                    <span>{visiblePasswords.has(user.id) ? user.password : '••••••••'}</span>
+                                    <Button variant="ghost" size="icon" className="h-auto w-auto p-1" onClick={() => togglePasswordVisibility(user.id)}>
+                                        {visiblePasswords.has(user.id) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </Button>
+                                    </div>
+                                </TableCell>
+                                </TableRow>
+                            ))}
+                            </TableBody>
+                        </Table>
+                        </div>
+                        <CardDescription className="mt-2 text-xs text-destructive">
+                            Note: Displaying passwords is a security risk. This is for demonstration purposes only.
+                        </CardDescription>
+                    </div>
+                </>
+              )}
           </CardContent>
         </Card>
         
