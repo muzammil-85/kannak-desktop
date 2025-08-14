@@ -49,10 +49,9 @@ export function AppHeader({ onLogout }: { onLogout: () => void }) {
         <h1 className="text-lg font-semibold md:text-2xl font-headline">{getPageTitle(pathname)}</h1>
       </div>
       <div className="flex items-center gap-4">
-        <div className="flex items-center space-x-2">
-            <Label htmlFor="language-toggle" className="text-sm font-medium">മലയാളം</Label>
-            <Switch id="language-toggle" checked={isMalayalam} onCheckedChange={setIsMalayalam} />
-        </div>
+        <Button variant="ghost" size="icon" onClick={() => setIsMalayalam(!isMalayalam)} className="h-9 w-9">
+            <span className="font-bold text-sm">{isMalayalam ? 'മ' : 'EN'}</span>
+        </Button>
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative">
