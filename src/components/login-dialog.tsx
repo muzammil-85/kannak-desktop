@@ -41,7 +41,7 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
             <div className="flex justify-center mb-4">
-              <div className="text-4xl font-bold tracking-tight text-primary">KANAK</div>
+              <KanakLogo className="!text-primary text-4xl" />
             </div>
           <CardTitle>Login to your Account</CardTitle>
           <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
