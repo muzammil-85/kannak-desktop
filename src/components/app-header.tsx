@@ -71,7 +71,7 @@ export function AppHeader({ onLogout }: { onLogout: () => void }) {
     <header className="flex h-16 items-center gap-4 border-b bg-card px-4 md:px-6 sticky top-0 z-30">
       <SidebarTrigger className="md:hidden" />
       <div className="flex-1">
-        <h1 className="text-lg font-semibold md:text-2xl font-headline">{getPageTitle(pathname, t)}</h1>
+        <h1 className="text-lg font-semibold md:text-3xl font-headline">{getPageTitle(pathname, t)}</h1>
       </div>
       <div className="flex items-center gap-4">
         <div className="flex items-center space-x-2">
