@@ -1,0 +1,562 @@
+
+POST /api/v1/invoices/create
+Description: Creates a new sales invoice.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "invoiceNumber": "INV-004",
+    "customerId": "1",
+    "customerName": "ABC Constructions",
+    "date": "30/07/2024",
+    "amount": 5500,
+    "status": "Unpaid",
+    "description": "Optional notes about the invoice.",
+    "items": [
+        { "itemId": "1", "quantity": 10, "price": 450, "discount": 0, "sgst": 0, "cgst": 0, "igst": 0 },
+        { "itemId": "5", "quantity": 2, "price": 500, "discount": 0, "sgst": 0, "cgst": 0, "igst": 0 }
+    ]
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "4",
+        "invoiceNumber": "INV-004",
+        "customerId": "1",
+        "customerName": "ABC Constructions",
+        "date": "30/07/2024",
+        "amount": 5500,
+        "status": "Unpaid",
+        "description": "Optional notes about the invoice.",
+        "items": [
+            { "itemId": "1", "quantity": 10, "price": 450, "discount": 0, "sgst": 0, "cgst": 0, "igst": 0 },
+            { "itemId": "5", "quantity": 2, "price": 500, "discount": 0, "sgst": 0, "cgst": 0, "igst": 0 }
+        ]
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/invoices
+Description: Fetches a list of sales invoices.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "invoiceNumber": "INV-001",
+            "customerId": "1",
+            "customerName": "ABC Constructions",
+            "date": "29/07/2024",
+            "amount": 7500,
+            "status": "Paid",
+            "items": [
+                { "itemId": "1", "quantity": 10, "price": 450 },
+                { "itemId": "3", "quantity": 1, "price": 2000 },
+                { "itemId": "5", "quantity": 2, "price": 500 }
+            ]
+        }
+    ],
+    "errMsg": ""
+}
+
+GET /api/v1/parties
+Description: Fetches a list of parties (customers or suppliers). Can be filtered by type.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+   "type": "customer"
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "name": "ABC Constructions",
+            "type": "customer",
+            "balance": 15000,
+            "phone": "9876543210",
+            "email": "contact@abc.com"
+        }
+    ],
+    "errMsg": ""
+}
+
+POST /api/v1/parties/create
+Description: Creates a new party (customer or supplier).
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "name": "New Supplier Ltd.",
+    "type": "supplier",
+    "phone": "9876543211",
+    "email": "contact@newsupplier.com",
+    "address": "123 Supplier Lane, Supplier City",
+    "balance": -5000
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "5",
+        "name": "New Supplier Ltd.",
+        "type": "supplier",
+        "balance": -5000,
+        "phone": "9876543211",
+        "email": "contact@newsupplier.com",
+        "address": "123 Supplier Lane, Supplier City"
+    },
+    "errMsg": ""
+}
+
+POST /api/v1/sales-returns/create
+Description: Creates a new sales return.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "returnNumber": "SR-002",
+    "invoiceNumber": "INV-002",
+    "customerId": "3",
+    "customerName": "Prestige Plumbing",
+    "date": "31/07/2024",
+    "amount": 700,
+    "description": "Optional notes about the return.",
+    "items": [
+        { "itemId": "5", "quantity": 2, "price": 350 }
+    ]
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "2",
+        "returnNumber": "SR-002",
+        "invoiceNumber": "INV-002",
+        "customerId": "3",
+        "customerName": "Prestige Plumbing",
+        "date": "31/07/2024",
+        "amount": 700,
+        "status": "Pending",
+        "description": "Optional notes about the return.",
+        "items": [
+            { "itemId": "5", "quantity": 2, "price": 350 }
+        ]
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/sales-returns
+Description: Fetches a list of sales returns.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "returnNumber": "SR-001",
+            "invoiceNumber": "INV-001",
+            "customerId": "1",
+            "customerName": "ABC Constructions",
+            "date": "30/07/2024",
+            "amount": 450,
+            "status": "Refunded",
+            "items": [
+                { "itemId": "1", "quantity": 1, "price": 450 }
+            ]
+        }
+    ],
+    "errMsg": ""
+}
+
+POST /api/v1/purchases/create
+Description: Creates a new purchase.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "purchaseNumber": "PUR-003",
+    "supplierName": "Sree Ram Steels",
+    "date": "31/07/2024",
+    "amount": 6500,
+    "status": "Unpaid",
+    "description": "Optional notes about the purchase.",
+    "items": [
+        { "itemId": "2", "quantity": 100, "price": 65 }
+    ]
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "3",
+        "purchaseNumber": "PUR-003",
+        "supplierName": "Sree Ram Steels",
+        "date": "31/07/2024",
+        "amount": 6500,
+        "status": "Unpaid",
+        "description": "Optional notes about the purchase.",
+        "items": [
+            { "itemId": "2", "quantity": 100, "price": 65 }
+        ]
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/purchases
+Description: Fetches a list of purchases.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "purchaseNumber": "PUR-001",
+            "supplierName": "Sree Ram Steels",
+            "date": "28/07/2024",
+            "amount": 13000,
+            "status": "Unpaid",
+            "items": [
+                { "itemId": "2", "quantity": 200, "price": 65 }
+            ] 
+        }
+    ],
+    "errMsg": ""
+}
+
+POST /api/v1/purchase-returns/create
+Description: Creates a new purchase return.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "returnNumber": "PR-002",
+    "purchaseNumber": "PUR-002",
+    "supplierId": "4",
+    "supplierName": "Global Paints Inc.",
+    "date": "01/08/2024",
+    "amount": 1500,
+    "description": "Optional notes about the return.",
+    "items": [
+        { "itemId": "6", "quantity": 1, "price": 1500 }
+    ]
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "2",
+        "returnNumber": "PR-002",
+        "purchaseNumber": "PUR-002",
+        "supplierId": "4",
+        "supplierName": "Global Paints Inc.",
+        "date": "01/08/2024",
+        "amount": 1500,
+        "status": "Pending",
+        "description": "Optional notes about the return.",
+        "items": [
+            { "itemId": "6", "quantity": 1, "price": 1500 }
+        ]
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/purchase-returns
+Description: Fetches a list of purchase returns.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "returnNumber": "PR-001",
+            "purchaseNumber": "PUR-001",
+            "supplierId": "2",
+            "supplierName": "Sree Ram Steels",
+            "date": "29/07/2024",
+            "amount": 650,
+            "status": "Returned",
+            "items": [
+                { "itemId": "2", "quantity": 10, "price": 65 }
+            ]
+        }
+    ],
+    "errMsg": ""
+}
+
+POST /api/v1/expenses/create
+Description: Creates a new expense.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "description": "Diesel for generator",
+    "category": "Fuel",
+    "amount": 1200,
+    "date": "31/07/2024"
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "5",
+        "description": "Diesel for generator",
+        "category": "Fuel",
+        "amount": 1200,
+        "date": "31/07/2024"
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/expenses
+Description: Fetches a list of expenses.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "date": "30/07/2024",
+            "description": "Diesel for generator",
+            "category": "Fuel",
+            "amount": 1200
+        }
+    ],
+    "errMsg": ""
+}
+
+GET /api/v1/expenses/categories
+Description: Fetches a list of unique expense categories.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [ "Fuel", "Food", "Supplies", "Travel" ],
+    "errMsg": ""
+}
+
+POST /api/v1/payments/create
+Description: Creates a new payment.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "partyName": "ABC Constructions",
+    "amount": 5000,
+    "date": "31/07/2024",
+    "type": "in",
+    "description": "Advance payment"
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "4",
+        "partyName": "ABC Constructions",
+        "amount": 5000,
+        "date": "31/07/2024",
+        "type": "in",
+        "description": "Advance payment"
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/payments
+Description: Fetches a list of all payments.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "date": "29/07/2024",
+            "partyName": "ABC Constructions",
+            "amount": 7500,
+            "type": "in",
+            "description": "Payment for INV-001"
+        }
+    ],
+    "errMsg": ""
+}
+
+POST /api/v1/items/create
+Description: Creates a new item.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "name": "Portland Cement",
+    "category": "Building Materials",
+    "price": 450,
+    "unit": "bag",
+    "stock": 100,
+    "lowStockAlert": 10,
+    "description": "Optional notes about the item.",
+    "sgst": 9,
+    "cgst": 9,
+    "igst": 0
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "8",
+        "name": "Portland Cement",
+        "price": 450,
+        "unit": "bag",
+        "stock": 100,
+        "category": "Building Materials",
+        "lowStockAlert": 10,
+        "description": "Optional notes about the item.",
+        "sgst": 9,
+        "cgst": 9,
+        "igst": 0
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/items
+Description: Fetches a list of all items.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "name": "Premium Grade Cement",
+            "price": 450,
+            "unit": "bag",
+            "stock": 150,
+            "category": "Building Materials"
+        }
+    ],
+    "errMsg": ""
+}
+
+GET /api/v1/items/categories
+Description: Fetches a list of unique item categories.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [ "Building Materials", "Electricals", "Plumbing", "Paints", "Safety Gear" ],
+    "errMsg": ""
+}
+
+GET /api/v1/reports/summary
+Description: Fetches a summary of all data required for the reports page.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": {
+        "invoices": [
+            {
+                "id": "1",
+                "invoiceNumber": "INV-001",
+                "customerId": "1",
+                "customerName": "ABC Constructions",
+                "date": "29/07/2024",
+                "amount": 7500,
+                "status": "Paid",
+                "items": [
+                    { "itemId": "1", "quantity": 10, "price": 450 }
+                ]
+            }
+        ],
+        "purchases": [
+            {
+                "id": "1",
+                "purchaseNumber": "PUR-001",
+                "supplierName": "Sree Ram Steels",
+                "date": "28/07/2024",
+                "amount": 13000,
+                "status": "Unpaid",
+                "items": [
+                    { "itemId": "2", "quantity": 200, "price": 65 }
+                ]
+            }
+        ],
+        "expenses": [
+            {
+                "id": "1",
+                "date": "30/07/2024",
+                "description": "Diesel for generator",
+                "category": "Fuel",
+                "amount": 1200
+            }
+        ],
+        "parties": [
+            {
+                "id": "1",
+                "name": "ABC Constructions",
+                "type": "customer",
+                "balance": 15000,
+                "phone": "9876543210",
+                "email": "contact@abc.com"
+            }
+        ],
+        "expenseCategories": [ "Fuel", "Food", "Supplies", "Travel" ]
+    },
+    "errMsg": ""
+}

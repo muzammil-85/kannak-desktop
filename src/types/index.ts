@@ -8,6 +8,9 @@ export type Item = {
   category: string;
   lowStockAlert?: number;
   description?: string;
+  sgst?: number;
+  cgst?: number;
+  igst?: number;
 };
 
 export type Party = {

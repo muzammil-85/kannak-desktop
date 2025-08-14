@@ -234,6 +234,9 @@ function AddInvoiceForm() {
       itemId: selectedItem.id,
       name: selectedItem.name,
       price: selectedItem.price,
+      sgst: selectedItem.sgst || 0,
+      cgst: selectedItem.cgst || 0,
+      igst: selectedItem.igst || 0,
     };
     setInvoiceItems(newItems);
     const newItemSuggestions = { ...itemSuggestions };

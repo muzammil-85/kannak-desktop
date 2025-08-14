@@ -21,6 +21,9 @@ export default function AddItemPage() {
   const [stock, setStock] = useState('');
   const [lowStockAlert, setLowStockAlert] = useState('');
   const [description, setDescription] = useState('');
+  const [sgst, setSgst] = useState('');
+  const [cgst, setCgst] = useState('');
+  const [igst, setIgst] = useState('');
 
   const [existingCategories, setExistingCategories] = useState<string[]>([]);
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
@@ -77,6 +80,9 @@ export default function AddItemPage() {
       stock: parseInt(stock, 10),
       lowStockAlert: lowStockAlert ? parseInt(lowStockAlert, 10) : undefined,
       description,
+      sgst: sgst ? parseFloat(sgst) : undefined,
+      cgst: cgst ? parseFloat(cgst) : undefined,
+      igst: igst ? parseFloat(igst) : undefined,
     };
 
     try {
@@ -101,7 +107,7 @@ export default function AddItemPage() {
   }
 
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-3xl mx-auto">
       <CardHeader>
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
@@ -161,6 +167,20 @@ export default function AddItemPage() {
             <div className="grid gap-2">
                 <Label htmlFor="low-stock-alert">Low Stock Alert</Label>
                 <Input id="low-stock-alert" type="number" value={lowStockAlert} onChange={(e) => setLowStockAlert(e.target.value)} placeholder="e.g., 10" min="0" />
+            </div>
+        </div>
+        <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid gap-2">
+                <Label htmlFor="sgst">SGST (%)</Label>
+                <Input id="sgst" type="number" value={sgst} onChange={(e) => setSgst(e.target.value)} placeholder="e.g., 9" min="0" />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="cgst">CGST (%)</Label>
+                <Input id="cgst" type="number" value={cgst} onChange={(e) => setCgst(e.target.value)} placeholder="e.g., 9" min="0" />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="igst">IGST (%)</Label>
+                <Input id="igst" type="number" value={igst} onChange={(e) => setIgst(e.target.value)} placeholder="e.g., 18" min="0" />
             </div>
         </div>
         <div className="grid gap-2">
