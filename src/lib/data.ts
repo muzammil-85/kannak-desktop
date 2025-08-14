@@ -50,7 +50,8 @@ export const invoices: Invoice[] = [
       { itemId: '1', quantity: 10, price: 450 },
       { itemId: '3', quantity: 1, price: 2000 },
       { itemId: '5', quantity: 2, price: 500 },
-    ]
+    ],
+    description: 'Urgent delivery for project site Alpha.'
   },
   { 
     id: '2', 
@@ -63,7 +64,8 @@ export const invoices: Invoice[] = [
     items: [
         { itemId: '5', quantity: 20, price: 350 },
         { itemId: '6', quantity: 2, price: 2500 },
-    ]
+    ],
+    description: 'Standard order for new apartment complex.'
   },
   { 
     id: '3', 

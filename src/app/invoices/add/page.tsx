@@ -14,6 +14,7 @@ import { PlusCircle, X, ArrowLeft } from 'lucide-react';
 import type { Item, Invoice } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
+import { Textarea } from '@/components/ui/textarea';
 
 function AddInvoiceForm() {
   const router = useRouter();
@@ -27,6 +28,7 @@ function AddInvoiceForm() {
   const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestInvoiceNum, setLatestInvoiceNum] = useState(0);
+  const [description, setDescription] = useState('');
 
   const updateInvoiceDetails = (invNumber: string) => {
     setInvoiceNumber(invNumber);
@@ -40,6 +42,7 @@ function AddInvoiceForm() {
         }
         
         setInvoiceDate(parse(existingInvoice.date, 'dd/MM/yyyy', new Date()));
+        setDescription(existingInvoice.description || '');
 
         const loadedItems = existingInvoice.items.map(item => {
             const itemDetails = items.find(i => i.id === item.itemId);
@@ -57,6 +60,7 @@ function AddInvoiceForm() {
         setCustomerName('');
         setInvoiceDate(new Date());
         setInvoiceItems([]);
+        setDescription('');
     }
   }
 
@@ -209,6 +213,7 @@ function AddInvoiceForm() {
         date: invoiceDate ? format(invoiceDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
         items: invoiceItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
         amount: calculateTotal() * 1.18,
+        description,
     };
     
     try {
@@ -358,6 +363,16 @@ function AddInvoiceForm() {
               </TableBody>
             </Table>
           </div>
+        </div>
+
+        <div className="grid gap-2">
+            <Label htmlFor="description">Description (Optional)</Label>
+            <Textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Add any notes or additional details for the invoice..."
+            />
         </div>
 
         <div className="flex justify-end">

@@ -34,6 +34,7 @@ export type Invoice = {
   amount: number;
   status: 'Paid' | 'Unpaid' | 'Partial';
   items: InvoiceItem[];
+  description?: string;
 };
 
 export type SalesReturn = {
