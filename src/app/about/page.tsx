@@ -11,7 +11,7 @@ import { ArrowLeft } from 'lucide-react';
 const teamMembers = [
   {
     name: 'Muhammed Muzammil K',
-    role: 'Founder, Developer & CEO',
+    role: 'Founder & Developer',
     avatar: 'https://placehold.co/100x100.png',
     aiHint: 'person portrait',
   },
