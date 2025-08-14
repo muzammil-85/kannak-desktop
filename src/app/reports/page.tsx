@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore, startOfDay } from 'date-fns';
-import type { Invoice, Purchase, Expense, Party, SalesReturn } from '@/types';
+import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn } from '@/types';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -37,6 +37,7 @@ type SummaryData = {
     parties: Party[];
     expenseCategories: string[];
     salesReturns: SalesReturn[];
+    purchaseReturns: PurchaseReturn[];
 };
 
 function ReportsContent() {
@@ -77,6 +78,7 @@ function ReportsContent() {
   const parties = useMemo(() => summaryData?.parties || [], [summaryData]);
   const expenseCategories = useMemo(() => summaryData?.expenseCategories || [], [summaryData]);
   const salesReturns = useMemo(() => summaryData?.salesReturns || [], [summaryData]);
+  const purchaseReturns = useMemo(() => summaryData?.purchaseReturns || [], [summaryData]);
   
   const customers = useMemo(() => parties.filter(p => p.type === 'customer'), [parties]);
   const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), [parties]);
@@ -146,6 +148,14 @@ function ReportsContent() {
     return filtered;
   }, [purchases, dateRange, supplierFilter, suppliers]);
 
+  const filteredPurchaseReturns = useMemo(() => {
+    let filtered = filterByDate(purchaseReturns);
+    if (supplierFilter !== 'all') {
+        filtered = filtered.filter(preturn => preturn.supplierId === supplierFilter);
+    }
+    return filtered;
+  }, [purchaseReturns, dateRange, supplierFilter]);
+
   const filteredExpenses = useMemo(() => {
     let filtered = filterByDate(expenses);
     if (expenseCategoryFilter !== 'all') {
@@ -210,8 +220,11 @@ function ReportsContent() {
                    filteredSalesReturns.map(r => `${r.returnNumber},"${r.customerName}",${r.date},${r.amount}`).join("\n");
       csvContent = salesCsv + returnsCsv;
     } else if (activeTab === 'Purchases') {
-      csvContent = "Purchase #,Supplier,Date,Amount\n" +
+      const purchasesCsv = "Purchases\nPurchase #,Supplier,Date,Amount\n" +
                    filteredPurchases.map(p => `${p.purchaseNumber},"${p.supplierName}",${p.date},${p.amount}`).join("\n");
+      const returnsCsv = "\nPurchase Returns\nReturn #,Supplier,Date,Amount\n" +
+                   filteredPurchaseReturns.map(r => `${r.returnNumber},"${r.supplierName}",${r.date},${r.amount}`).join("\n");
+      csvContent = purchasesCsv + returnsCsv;
     } else if (activeTab === 'Expenses') {
       csvContent = "Date,Description,Category,Amount\n" +
                    filteredExpenses.map(e => `${e.date},"${e.description}","${e.category}",${e.amount}`).join("\n");
@@ -457,30 +470,60 @@ function ReportsContent() {
                  <div className="grid gap-6 md:grid-cols-2">
                     {purchasesSummaryCards.map(stat => <SummaryCard key={stat.title} {...stat} />)}
                 </div>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Purchase #</TableHead>
-                            <TableHead>Supplier</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {filteredPurchases.map((purchase) => (
-                            <TableRow key={purchase.id}>
-                                <TableCell>
-                                     <Link href={`/purchases/add?purchaseNumber=${purchase.purchaseNumber}`} className="text-primary hover:underline">
-                                        {purchase.purchaseNumber}
-                                    </Link>
-                                </TableCell>
-                                <TableCell>{purchase.supplierName}</TableCell>
-                                <TableCell>{purchase.date}</TableCell>
-                                <TableCell className="text-right">{formatCurrency(purchase.amount)}</TableCell>
+                <div>
+                    <h3 className="text-lg font-medium my-4">Purchases</h3>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Purchase #</TableHead>
+                                <TableHead>Supplier</TableHead>
+                                <TableHead>Date</TableHead>
+                                <TableHead className="text-right">Amount</TableHead>
                             </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredPurchases.map((purchase) => (
+                                <TableRow key={purchase.id}>
+                                    <TableCell>
+                                        <Link href={`/purchases/add?purchaseNumber=${purchase.purchaseNumber}`} className="text-primary hover:underline">
+                                            {purchase.purchaseNumber}
+                                        </Link>
+                                    </TableCell>
+                                    <TableCell>{purchase.supplierName}</TableCell>
+                                    <TableCell>{purchase.date}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(purchase.amount)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+                <div>
+                    <h3 className="text-lg font-medium my-4">Purchase Returns</h3>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Return #</TableHead>
+                                <TableHead>Supplier</TableHead>
+                                <TableHead>Date</TableHead>
+                                <TableHead className="text-right">Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredPurchaseReturns.map((preturn) => (
+                                <TableRow key={preturn.id}>
+                                    <TableCell>
+                                        <Link href={`/purchase-returns/add?returnNumber=${preturn.returnNumber}`} className="text-primary hover:underline">
+                                            {preturn.returnNumber}
+                                        </Link>
+                                    </TableCell>
+                                    <TableCell>{preturn.supplierName}</TableCell>
+                                    <TableCell>{preturn.date}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(preturn.amount)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
             </TabsContent>
             <TabsContent value="Expenses" className="space-y-4 !mt-0">
                 <div className="grid gap-6 md:grid-cols-2">

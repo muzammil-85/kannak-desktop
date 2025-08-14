@@ -6,6 +6,7 @@ import { expenses } from '@/lib/data';
 import { parties } from '@/lib/data';
 import { items } from '@/lib/data';
 import { salesReturns } from '@/lib/data';
+import { purchaseReturns } from '@/lib/data';
 
 export async function GET() {
   try {
@@ -18,6 +19,7 @@ export async function GET() {
         parties,
         expenseCategories,
         salesReturns,
+        purchaseReturns,
     };
     
     return NextResponse.json({

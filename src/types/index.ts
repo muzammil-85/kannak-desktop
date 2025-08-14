@@ -115,4 +115,5 @@ export type SummaryData = {
   parties: Party[];
   expenseCategories: string[];
   salesReturns: SalesReturn[];
+  purchaseReturns: PurchaseReturn[];
 };
