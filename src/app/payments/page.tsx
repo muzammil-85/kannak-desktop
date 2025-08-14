@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { payments, formatCurrency } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle, TrendingUp, TrendingDown } from 'lucide-react';
 import Link from 'next/link';
 import type { Party, Payment } from '@/types';
@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 export default function PaymentsPage() {
   const [activeTab, setActiveTab] = useState('payment-in');
   
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [customers, setCustomers] = useState<Party[]>([]);
   const [suppliers, setSuppliers] = useState<Party[]>([]);
   
@@ -29,23 +30,25 @@ export default function PaymentsPage() {
   const [supplierFilter, setSupplierFilter] = useState('all');
 
   useEffect(() => {
-    async function fetchParties() {
+    async function fetchData() {
         try {
-            const [customersRes, suppliersRes] = await Promise.all([
+            const [paymentsRes, customersRes, suppliersRes] = await Promise.all([
+                fetch('/api/v1/payments'),
                 fetch('/api/v1/parties?type=customer'),
                 fetch('/api/v1/parties?type=supplier')
             ]);
+            if(paymentsRes.ok) setPayments(await paymentsRes.json().then(d => d.data));
             if(customersRes.ok) setCustomers(await customersRes.json().then(d => d.data));
             if(suppliersRes.ok) setSuppliers(await suppliersRes.json().then(d => d.data));
         } catch (error) {
-            console.error("Failed to fetch parties", error);
+            console.error("Failed to fetch data", error);
         }
     }
-    fetchParties();
+    fetchData();
   }, []);
   
-  const paymentsIn = payments.filter((p) => p.type === 'in');
-  const paymentsOut = payments.filter((p) => p.type === 'out');
+  const paymentsIn = useMemo(() => payments.filter((p) => p.type === 'in'), [payments]);
+  const paymentsOut = useMemo(() => payments.filter((p) => p.type === 'out'), [payments]);
 
   const filteredPaymentsIn = useMemo(() => {
     return paymentsIn.filter(payment => {

@@ -89,6 +89,7 @@ export type Payment = {
   partyName: string;
   amount: number;
   type: 'in' | 'out';
+  description?: string;
 };
 
 export type Notification = {

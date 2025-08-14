@@ -337,3 +337,53 @@ Response:
     "data": [ "Fuel", "Food", "Supplies", "Travel" ],
     "errMsg": ""
 }
+
+POST /api/v1/payments/create
+Description: Creates a new payment.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "partyName": "ABC Constructions",
+    "amount": 5000,
+    "date": "31/07/2024",
+    "type": "in",
+    "description": "Advance payment"
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "4",
+        "partyName": "ABC Constructions",
+        "amount": 5000,
+        "date": "31/07/2024",
+        "type": "in",
+        "description": "Advance payment"
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/payments
+Description: Fetches a list of all payments.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "date": "29/07/2024",
+            "partyName": "ABC Constructions",
+            "amount": 7500,
+            "type": "in",
+            "description": "Payment for INV-001"
+        }
+    ],
+    "errMsg": ""
+}

@@ -13,6 +13,7 @@ import { parties, formatCurrency } from '@/lib/data';
 import type { Party } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
+import { format } from 'date-fns';
 
 function AddPaymentForm() {
   const router = useRouter();
@@ -72,7 +73,7 @@ function AddPaymentForm() {
     setPartySuggestions([]);
   };
 
-  const handleSavePayment = () => {
+  const handleSavePayment = async () => {
     if (!party) {
         toast({ variant: 'destructive', title: `Please select a party.` });
         return;
@@ -81,9 +82,34 @@ function AddPaymentForm() {
         toast({ variant: 'destructive', title: 'Please enter a valid amount.' });
         return;
     }
+
+    const paymentData = {
+        type: paymentType,
+        partyName,
+        amount: parseFloat(amount),
+        date: paymentDate ? format(paymentDate, 'dd/MM/yyyy') : '',
+        description,
+    };
     
-    toast({ title: 'Payment Saved', description: 'Your new payment has been recorded successfully.' });
-    router.push('/payments');
+    try {
+        const response = await fetch('/api/v1/payments/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(paymentData)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.errMsg || 'Failed to save payment.');
+        }
+
+        toast({ title: 'Payment Saved', description: 'Your new payment has been recorded successfully.' });
+        router.push('/payments');
+
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
   }
 
   return (
