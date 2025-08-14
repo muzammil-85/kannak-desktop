@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AuthContext } from '../layout';
+import { useAuth } from '@/context/auth-context';
+import { useLanguage } from '@/context/language-context';
 
 // Mock user data for display purposes
 const mockUsers = [
@@ -23,7 +24,8 @@ const mockUsers = [
 export default function SettingsPage() {
   const { toast } = useToast();
   const [visiblePasswords, setVisiblePasswords] = React.useState<Set<string>>(new Set());
-  const { user } = React.useContext(AuthContext);
+  const { user } = useAuth();
+  const { language, setLanguage } = useLanguage();
 
   const togglePasswordVisibility = (userId: string) => {
     setVisiblePasswords(prev => {
@@ -170,7 +172,11 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <RadioGroup defaultValue="english" className="grid grid-cols-2 gap-4">
+            <RadioGroup 
+                value={language}
+                onValueChange={(value) => setLanguage(value as 'english' | 'malayalam')}
+                className="grid grid-cols-2 gap-4"
+            >
               <div>
                 <RadioGroupItem value="english" id="english" className="peer sr-only" />
                 <Label

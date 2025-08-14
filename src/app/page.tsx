@@ -10,17 +10,19 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useMemo, useState, useEffect } from "react";
 import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
-
-
-const quickActions = [
-  { label: "Create Invoice", icon: PlusCircle, href: "/invoices/add" },
-  { label: "Add Expense", icon: MinusCircle, href: "/expenses" },
-  { label: "Add Purchase", icon: ShoppingCart, href: "/purchases/add"},
-  { label: "Payments", icon: ArrowLeftRight, href: "/payments" },
-];
+import { useLanguage } from "@/context/language-context";
+import { translations, TranslationKey } from "@/lib/translations";
 
 export default function DashboardPage() {
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
+  const { language, t } = useLanguage();
+
+  const quickActions = [
+    { labelKey: "createInvoice" as TranslationKey, icon: PlusCircle, href: "/invoices/add" },
+    { labelKey: "addExpense" as TranslationKey, icon: MinusCircle, href: "/expenses" },
+    { labelKey: "addPurchase" as TranslationKey, icon: ShoppingCart, href: "/purchases/add"},
+    { labelKey: "payments" as TranslationKey, icon: ArrowLeftRight, href: "/payments" },
+  ];
 
   useEffect(() => {
     const combined = [
@@ -74,21 +76,21 @@ export default function DashboardPage() {
     };
 
     return [
-      { title: "This Month's Sales", value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500", change: getChange(salesThisMonth, salesLastMonth) },
-      { title: "This Month's Purchases", value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500", change: getChange(purchasesThisMonth, purchasesLastMonth) },
-      { title: "This Month's Expenses", value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500", change: getChange(expensesThisMonth, expensesLastMonth) },
-      { title: "This Month's Payments In", value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
+      { titleKey: "thisMonthsSales" as TranslationKey, value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500", change: getChange(salesThisMonth, salesLastMonth) },
+      { titleKey: "thisMonthsPurchases" as TranslationKey, value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500", change: getChange(purchasesThisMonth, purchasesLastMonth) },
+      { titleKey: "thisMonthsExpenses" as TranslationKey, value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500", change: getChange(expensesThisMonth, expensesLastMonth) },
+      { titleKey: "thisMonthsPaymentsIn" as TranslationKey, value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
     ];
-  }, []);
+  }, [language]);
 
   return (
     <div className="flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {quickActions.map((action) => (
-          <Button key={action.label} asChild size="lg" className="justify-start text-base font-semibold">
+          <Button key={action.labelKey} asChild size="lg" className="justify-start text-base font-semibold">
             <Link href={action.href}>
               <action.icon className="mr-2 h-5 w-5" />
-              {action.label}
+              {t(action.labelKey)}
             </Link>
           </Button>
         ))}
@@ -96,15 +98,15 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {summaryStats.map((stat) => (
-          <Card key={stat.title} className="shadow-sm hover:shadow-lg transition-shadow">
+          <Card key={stat.titleKey} className="shadow-sm hover:shadow-lg transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+              <CardTitle className="text-sm font-medium">{t(stat.titleKey)}</CardTitle>
               <stat.icon className={`h-5 w-5 ${stat.color}`} />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-headline">{stat.value}</div>
               <p className="text-xs text-muted-foreground">
-                {stat.change >= 0 ? '+' : ''}{stat.change.toFixed(2)}% from last month
+                {stat.change >= 0 ? '+' : ''}{stat.change.toFixed(2)}% {t('fromLastMonth')}
               </p>
             </CardContent>
           </Card>
@@ -115,12 +117,12 @@ export default function DashboardPage() {
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center">
             <div className="grid gap-2">
-                <CardTitle>Low Stock Items</CardTitle>
-                <p className="text-sm text-muted-foreground">Items that are running low and need to be restocked.</p>
+                <CardTitle>{t('lowStockItems')}</CardTitle>
+                <p className="text-sm text-muted-foreground">{t('lowStockItemsDescription')}</p>
             </div>
             <Button asChild size="sm" className="ml-auto gap-1">
               <Link href="/items">
-                View All
+                {t('viewAll')}
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </Button>
@@ -129,9 +131,9 @@ export default function DashboardPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Item Name</TableHead>
-                  <TableHead className="text-right">Stock</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
+                  <TableHead>{t('itemName')}</TableHead>
+                  <TableHead className="text-right">{t('stock')}</TableHead>
+                  <TableHead className="text-right">{t('price')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,12 +156,12 @@ export default function DashboardPage() {
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center">
             <div className="grid gap-2">
-                <CardTitle>Recent Transactions</CardTitle>
-                <p className="text-sm text-muted-foreground">A quick look at your latest financial activities.</p>
+                <CardTitle>{t('recentTransactions')}</CardTitle>
+                <p className="text-sm text-muted-foreground">{t('recentTransactionsDescription')}</p>
             </div>
             <Button asChild size="sm" className="ml-auto gap-1">
               <Link href="/reports?type=Daybook">
-                View All
+                {t('viewAll')}
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </Button>
@@ -168,10 +170,10 @@ export default function DashboardPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Party/Description</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>{t('date')}</TableHead>
+                  <TableHead>{t('type')}</TableHead>
+                  <TableHead>{t('partyOrDescription')}</TableHead>
+                  <TableHead className="text-right">{t('amount')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -193,3 +195,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    

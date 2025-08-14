@@ -13,12 +13,16 @@ import { Settings, FileText } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import Link from 'next/link';
 import { LoginDialog } from '@/components/login-dialog';
-import { AuthProvider } from '@/context/auth-context';
+import { AuthContext, AuthProvider } from '@/context/auth-context';
+import { LanguageProvider, useLanguage } from '@/context/language-context';
 
-// export const metadata: Metadata = {
-//   title: 'Kanak',
-//   description: 'Billing and inventory management application',
-// };
+function useAuth() {
+  const context = React.useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
 
 function AppLayout({
     children,
@@ -26,6 +30,7 @@ function AppLayout({
     children: React.ReactNode;
   }>) {
     const { user, handleLogout } = useAuth();
+    const { t } = useLanguage();
   
     return (
       <SidebarProvider>
@@ -43,7 +48,7 @@ function AppLayout({
                       <SidebarMenuButton asChild>
                       <Link href="/settings">
                           <Settings />
-                          <span>Settings</span>
+                          <span>{t('settings')}</span>
                       </Link>
                       </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -59,34 +64,16 @@ function AppLayout({
     )
 }
 
-const useAuth = () => {
-    return React.useContext(AuthContext);
-};
-  
-export const AuthContext = React.createContext<{
-    user: { username: string } | null;
-    handleLogin: (username: string) => void;
-    handleLogout: () => void;
-  }>(null!);
+function AuthConsumer({ children }: { children: React.ReactNode }) {
+    const { isAuthenticated, handleLogin } = useAuth();
+    return !isAuthenticated ? <LoginDialog onLogin={handleLogin} /> : <AppLayout>{children}</AppLayout>;
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [user, setUser] = React.useState<{ username: string } | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
-
-  const handleLogin = (username: string) => {
-    setIsAuthenticated(true);
-    setUser({ username });
-  };
-  
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    setUser(null);
-  }
-
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -96,15 +83,17 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Manjari:wght@400;700&display=swap" rel="stylesheet" />
+
       </head>
       <body className="font-body antialiased">
-        <AuthContext.Provider value={{ user, handleLogin, handleLogout }}>
-          {!isAuthenticated ? (
-              <LoginDialog onLogin={handleLogin} />
-          ) : (
-             <AppLayout>{children}</AppLayout>
-          )}
-        </AuthContext.Provider>
+        <AuthProvider>
+            <LanguageProvider>
+                <AuthConsumer>
+                    {children}
+                </AuthConsumer>
+            </LanguageProvider>
+        </AuthProvider>
         <Toaster />
       </body>
     </html>

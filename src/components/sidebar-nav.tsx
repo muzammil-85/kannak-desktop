@@ -17,71 +17,76 @@ import {
 } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/language-context';
+import { translations, TranslationKey } from '@/lib/translations';
 
-const navItems = [
+
+const navItemKeys: { href: string; labelKey: TranslationKey; icon: React.ElementType }[] = [
   {
     href: '/',
-    label: 'Dashboard',
+    labelKey: 'dashboard',
     icon: Home,
   },
   {
     href: '/invoices',
-    label: 'Sales',
+    labelKey: 'sales',
     icon: FileText,
   },
   {
     href: '/sales-returns',
-    label: 'Sales Return',
+    labelKey: 'salesReturn',
     icon: Undo2,
   },
   {
     href: '/purchases',
-    label: 'Purchases',
+    labelKey: 'purchases',
     icon: ShoppingCart,
   },
   {
     href: '/purchase-returns',
-    label: 'Purchase Return',
+    labelKey: 'purchaseReturn',
     icon: Undo2,
   },
   {
     href: '/expenses',
-    label: 'Expenses',
+    labelKey: 'expenses',
     icon: Receipt,
   },
   {
     href: '/payments',
-    label: 'Payments',
+    labelKey: 'payments',
     icon: ArrowLeftRight,
   },
   {
     href: '/items',
-    label: 'Items',
+    labelKey: 'items',
     icon: Boxes,
   },
   {
     href: '/parties',
-    label: 'Parties',
+    labelKey: 'parties',
     icon: Users,
   },
   {
     href: '/reports',
-    label: 'Reports',
+    labelKey: 'reports',
     icon: BarChart2,
   },
 ];
 
-const adminNavItems = [
+const adminNavItemKeys: { href: string; labelKey: TranslationKey; icon: React.ElementType }[] = [
     {
         href: '/activity-log',
-        label: 'Activity Log',
+        labelKey: 'activityLog',
         icon: FileClock,
     }
 ]
 
 export function SidebarNav({ user }: { user: { username: string } | null }) {
   const pathname = usePathname();
-  const allNavItems = user?.username === 'admin' ? [...navItems, ...adminNavItems] : navItems;
+  const { t } = useLanguage();
+  
+  const allNavItems = user?.username === 'admin' ? [...navItemKeys, ...adminNavItemKeys] : navItemKeys;
 
   return (
     <SidebarMenu>
@@ -90,11 +95,11 @@ export function SidebarNav({ user }: { user: { username: string } | null }) {
           <SidebarMenuButton
             asChild
             isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
-            tooltip={item.label}
+            tooltip={t(item.labelKey)}
           >
             <Link href={item.href}>
               <item.icon />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -102,3 +107,5 @@ export function SidebarNav({ user }: { user: { username: string } | null }) {
     </SidebarMenu>
   );
 }
+
+    

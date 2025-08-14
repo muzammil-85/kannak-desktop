@@ -26,19 +26,44 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { notifications, formatDate } from '@/lib/data';
 import { Badge } from './ui/badge';
+import { useLanguage } from '@/context/language-context';
+import { translations, TranslationKey } from '@/lib/translations';
 import { Switch } from './ui/switch';
 import { Label } from './ui/label';
 
-const getPageTitle = (pathname: string) => {
-    if (pathname === '/') return 'Dashboard';
-    const title = pathname.split('/')[1];
-    return title.charAt(0).toUpperCase() + title.slice(1);
+const getPageTitle = (pathname: string, t: (key: TranslationKey) => string) => {
+    if (pathname === '/') return t('dashboard');
+    
+    const routeKey = pathname.split('/')[1];
+    const keyMap: { [key: string]: TranslationKey } = {
+        'invoices': 'sales',
+        'sales-returns': 'salesReturn',
+        'purchases': 'purchases',
+        'purchase-returns': 'purchaseReturn',
+        'expenses': 'expenses',
+        'payments': 'payments',
+        'items': 'items',
+        'parties': 'parties',
+        'reports': 'reports',
+        'settings': 'settings',
+        'activity-log': 'activityLog',
+        'about': 'about',
+        'contact': 'contact',
+        'privacy': 'privacyPolicy'
+    };
+
+    const translationKey = keyMap[routeKey];
+    return translationKey ? t(translationKey) : routeKey.charAt(0).toUpperCase() + routeKey.slice(1);
 }
 
 export function AppHeader({ onLogout }: { onLogout: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [isMalayalam, setIsMalayalam] = React.useState(false);
+  const { language, setLanguage, t } = useLanguage();
+
+  const toggleLanguage = () => {
+    setLanguage(prev => prev === 'english' ? 'malayalam' : 'english');
+  }
 
   const unreadNotifications = notifications.filter(n => !n.read).length;
 
@@ -46,12 +71,18 @@ export function AppHeader({ onLogout }: { onLogout: () => void }) {
     <header className="flex h-16 items-center gap-4 border-b bg-card px-4 md:px-6 sticky top-0 z-30">
       <SidebarTrigger className="md:hidden" />
       <div className="flex-1">
-        <h1 className="text-lg font-semibold md:text-2xl font-headline">{getPageTitle(pathname)}</h1>
+        <h1 className="text-lg font-semibold md:text-2xl font-headline">{getPageTitle(pathname, t)}</h1>
       </div>
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => setIsMalayalam(!isMalayalam)} className="h-9 w-9">
-            <span className="font-bold text-sm">{isMalayalam ? 'മ' : 'EN'}</span>
-        </Button>
+        <div className="flex items-center space-x-2">
+            <Label htmlFor="language-toggle" className={language === 'english' ? 'font-bold' : ''}>E</Label>
+            <Switch
+                id="language-toggle"
+                checked={language === 'malayalam'}
+                onCheckedChange={toggleLanguage}
+            />
+            <Label htmlFor="language-toggle" className={language === 'malayalam' ? 'font-bold' : ''}>മ</Label>
+        </div>
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative">
@@ -62,7 +93,7 @@ export function AppHeader({ onLogout }: { onLogout: () => void }) {
           </PopoverTrigger>
           <PopoverContent align="end" className="w-80">
             <div className="p-4">
-              <h4 className="font-medium font-headline">Notifications</h4>
+              <h4 className="font-medium font-headline">{t('notifications')}</h4>
             </div>
             <div className="grid gap-2 p-2">
               {notifications.map(n => (
@@ -89,16 +120,16 @@ export function AppHeader({ onLogout }: { onLogout: () => void }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('myAccount')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => router.push('/settings')}>
               <Settings className="mr-2 h-4 w-4" />
-              <span>Settings</span>
+              <span>{t('settings')}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onLogout}>
               <LogOut className="mr-2 h-4 w-4" />
-              <span>Logout</span>
+              <span>{t('logout')}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -106,3 +137,5 @@ export function AppHeader({ onLogout }: { onLogout: () => void }) {
     </header>
   );
 }
+
+    

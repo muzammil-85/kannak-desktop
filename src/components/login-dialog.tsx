@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { KanakLogo } from './kanak-logo';
-import { AuthContext } from '@/app/layout';
+import { AuthContext } from '@/context/auth-context';
 
 interface LoginDialogProps {
   onLogin: (username: string) => void;
@@ -19,9 +19,8 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const { toast } = useToast();
-  const authContext = useContext(AuthContext);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -31,7 +30,7 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
         title: 'Login Successful',
         description: `Welcome back, ${username}!`,
       });
-      if(authContext) authContext.handleLogin(username);
+      onLogin(username);
     } else {
       setError('Invalid username or password.');
     }
@@ -48,7 +47,7 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
           <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div className="grid gap-2">
               <Label htmlFor="username">Username</Label>
               <Input
