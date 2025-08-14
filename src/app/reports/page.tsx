@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -385,7 +386,11 @@ function ReportsContent() {
                     <TableBody>
                         {filteredSales.map((invoice) => (
                             <TableRow key={invoice.id}>
-                                <TableCell>{invoice.invoiceNumber}</TableCell>
+                                <TableCell>
+                                    <Link href={`/invoices/add?invoiceNumber=${invoice.invoiceNumber}`} className="text-primary hover:underline">
+                                        {invoice.invoiceNumber}
+                                    </Link>
+                                </TableCell>
                                 <TableCell>{invoice.customerName}</TableCell>
                                 <TableCell>{invoice.date}</TableCell>
                                 <TableCell className="text-right">{formatCurrency(invoice.amount)}</TableCell>
@@ -410,7 +415,11 @@ function ReportsContent() {
                     <TableBody>
                         {filteredPurchases.map((purchase) => (
                             <TableRow key={purchase.id}>
-                                <TableCell>{purchase.purchaseNumber}</TableCell>
+                                <TableCell>
+                                     <Link href={`/purchases/add?purchaseNumber=${purchase.purchaseNumber}`} className="text-primary hover:underline">
+                                        {purchase.purchaseNumber}
+                                    </Link>
+                                </TableCell>
                                 <TableCell>{purchase.supplierName}</TableCell>
                                 <TableCell>{purchase.date}</TableCell>
                                 <TableCell className="text-right">{formatCurrency(purchase.amount)}</TableCell>
@@ -480,7 +489,19 @@ function ReportsContent() {
                             <TableRow key={index}>
                                 <TableCell>{tx.date}</TableCell>
                                 <TableCell>{tx.type}</TableCell>
-                                <TableCell>{tx.doc}</TableCell>
+                                <TableCell>
+                                    {tx.type === 'Sale' ? (
+                                        <Link href={`/invoices/add?invoiceNumber=${tx.doc}`} className="text-primary hover:underline">
+                                            {tx.doc}
+                                        </Link>
+                                    ) : tx.type === 'Purchase' ? (
+                                        <Link href={`/purchases/add?purchaseNumber=${tx.doc}`} className="text-primary hover:underline">
+                                            {tx.doc}
+                                        </Link>
+                                    ) : (
+                                        tx.doc
+                                    )}
+                                </TableCell>
                                 <TableCell>{tx.party}</TableCell>
                                 <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
                             </TableRow>
