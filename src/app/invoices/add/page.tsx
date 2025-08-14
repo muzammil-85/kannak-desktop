@@ -87,7 +87,7 @@ function AddInvoiceForm() {
         setCustomer('');
         setCustomerName('');
         setInvoiceDate(new Date());
-        setInvoiceItems([]);
+        setInvoiceItems([{ itemId: '', name: '', quantity: 1, price: 0 }]);
         setDescription('');
     }
   }
