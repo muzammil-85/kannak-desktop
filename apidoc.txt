@@ -133,6 +133,7 @@ Request Body:
     "customerName": "Prestige Plumbing",
     "date": "31/07/2024",
     "amount": 700,
+    "description": "Optional notes about the return.",
     "items": [
         { "itemId": "5", "quantity": 2, "price": 350 }
     ]
@@ -150,6 +151,7 @@ Response:
         "date": "31/07/2024",
         "amount": 700,
         "status": "Pending",
+        "description": "Optional notes about the return.",
         "items": [
             { "itemId": "5", "quantity": 2, "price": 350 }
         ]
@@ -196,6 +198,7 @@ Request Body:
     "date": "31/07/2024",
     "amount": 6500,
     "status": "Unpaid",
+    "description": "Optional notes about the purchase.",
     "items": [
         { "itemId": "2", "quantity": 100, "price": 65 }
     ]
@@ -211,6 +214,7 @@ Response:
         "date": "31/07/2024",
         "amount": 6500,
         "status": "Unpaid",
+        "description": "Optional notes about the purchase.",
         "items": [
             { "itemId": "2", "quantity": 100, "price": 65 }
         ]
@@ -256,6 +260,7 @@ Request Body:
     "supplierName": "Global Paints Inc.",
     "date": "01/08/2024",
     "amount": 1500,
+    "description": "Optional notes about the return.",
     "items": [
         { "itemId": "6", "quantity": 1, "price": 1500 }
     ]
@@ -273,6 +278,7 @@ Response:
         "date": "01/08/2024",
         "amount": 1500,
         "status": "Pending",
+        "description": "Optional notes about the return.",
         "items": [
             { "itemId": "6", "quantity": 1, "price": 1500 }
         ]
@@ -430,7 +436,8 @@ Request Body:
     "price": 450,
     "unit": "bag",
     "stock": 100,
-    "lowStockAlert": 10
+    "lowStockAlert": 10,
+    "description": "Optional notes about the item."
 }
 Response:
 {
@@ -443,7 +450,8 @@ Response:
         "unit": "bag",
         "stock": 100,
         "category": "Building Materials",
-        "lowStockAlert": 10
+        "lowStockAlert": 10,
+        "description": "Optional notes about the item."
     },
     "errMsg": ""
 }

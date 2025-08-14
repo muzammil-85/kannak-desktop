@@ -15,6 +15,7 @@ import type { Item, Invoice } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
+import { Textarea } from '@/components/ui/textarea';
 
 
 function AddSalesReturnForm() {
@@ -26,6 +27,7 @@ function AddSalesReturnForm() {
   const [invoiceId, setInvoiceId] = useState<string>('');
   const [returnDate, setReturnDate] = useState<Date | undefined>(new Date());
   const [returnedItems, setReturnedItems] = useState<{ itemId: string; name: string; quantity: number; price: number; maxQuantity: number }[]>([]);
+  const [description, setDescription] = useState('');
   
   useEffect(() => {
     async function fetchInvoices() {
@@ -54,6 +56,7 @@ function AddSalesReturnForm() {
         if(originalInvoice) {
             setInvoiceId(originalInvoice.id);
             handleInvoiceChange(originalInvoice.id, existingReturn.items.map(i => ({...i, name: items.find(item => item.id === i.itemId)?.name || ''})));
+            setDescription(existingReturn.description || '');
         }
 
     } else {
@@ -120,6 +123,7 @@ function AddSalesReturnForm() {
         date: returnDate ? format(returnDate, 'dd/MM/yyyy') : '',
         amount: calculateTotal(),
         items: returnedItems.filter(item => item.quantity > 0).map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+        description,
     };
 
     try {
@@ -224,6 +228,16 @@ function AddSalesReturnForm() {
             </div>
             </div>
         )}
+
+        <div className="grid gap-2">
+            <Label htmlFor="description">Description (Optional)</Label>
+            <Textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Add any notes for the return..."
+            />
+        </div>
 
         <div className="flex justify-end">
             <div className="w-full max-w-xs space-y-2">

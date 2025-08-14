@@ -22,6 +22,7 @@ export async function POST(request: Request) {
             ...body,
             status: body.status || 'Unpaid',
             amount: body.items.reduce((acc: number, item: any) => acc + item.quantity * item.price, 0),
+            description: body.description || '',
         };
 
         // In a real app, you would save this to a database

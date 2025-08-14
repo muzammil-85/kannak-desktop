@@ -21,6 +21,7 @@ export async function POST(request: Request) {
             id: (purchaseReturns.length + 1).toString(),
             ...body,
             status: 'Pending', // Default status
+            description: body.description || '',
         };
 
         // In a real app, you would save this to a database

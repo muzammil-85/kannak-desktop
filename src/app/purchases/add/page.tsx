@@ -14,6 +14,7 @@ import { PlusCircle, X, ArrowLeft } from 'lucide-react';
 import type { Item, Purchase } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
+import { Textarea } from '@/components/ui/textarea';
 
 function AddPurchaseForm() {
   const router = useRouter();
@@ -27,6 +28,7 @@ function AddPurchaseForm() {
   const [purchaseItems, setPurchaseItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestPurchaseNum, setLatestPurchaseNum] = useState(0);
+  const [description, setDescription] = useState('');
 
   const updatePurchaseDetails = (purNumber: string) => {
     setPurchaseNumber(purNumber);
@@ -41,6 +43,7 @@ function AddPurchaseForm() {
         }
         
         setPurchaseDate(parse(existingPurchase.date, 'dd/MM/yyyy', new Date()));
+        setDescription(existingPurchase.description || '');
 
         const loadedItems = existingPurchase.items.map(item => {
             const itemDetails = items.find(i => i.id === item.itemId);
@@ -58,6 +61,7 @@ function AddPurchaseForm() {
         setPartyName('');
         setPurchaseDate(new Date());
         setPurchaseItems([]);
+        setDescription('');
     }
   }
 
@@ -209,6 +213,7 @@ function AddPurchaseForm() {
         date: purchaseDate ? format(purchaseDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
         items: purchaseItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
         amount: calculateTotal(),
+        description,
     };
 
     try {
@@ -358,6 +363,16 @@ function AddPurchaseForm() {
               </TableBody>
             </Table>
           </div>
+        </div>
+
+        <div className="grid gap-2">
+            <Label htmlFor="description">Description (Optional)</Label>
+            <Textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Add any notes or additional details for the purchase..."
+            />
         </div>
 
         <div className="flex justify-end">

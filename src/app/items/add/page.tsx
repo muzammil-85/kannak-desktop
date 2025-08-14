@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function AddItemPage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function AddItemPage() {
   const [unit, setUnit] = useState('');
   const [stock, setStock] = useState('');
   const [lowStockAlert, setLowStockAlert] = useState('');
+  const [description, setDescription] = useState('');
 
   const [existingCategories, setExistingCategories] = useState<string[]>([]);
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
@@ -73,7 +75,8 @@ export default function AddItemPage() {
       price: parseFloat(price),
       unit,
       stock: parseInt(stock, 10),
-      lowStockAlert: lowStockAlert ? parseInt(lowStockAlert, 10) : undefined
+      lowStockAlert: lowStockAlert ? parseInt(lowStockAlert, 10) : undefined,
+      description,
     };
 
     try {
@@ -159,6 +162,15 @@ export default function AddItemPage() {
                 <Label htmlFor="low-stock-alert">Low Stock Alert</Label>
                 <Input id="low-stock-alert" type="number" value={lowStockAlert} onChange={(e) => setLowStockAlert(e.target.value)} placeholder="e.g., 10" min="0" />
             </div>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="description">Description (Optional)</Label>
+          <Textarea
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Add any notes or details about the item..."
+          />
         </div>
       </CardContent>
       <CardFooter className="flex justify-end gap-2">

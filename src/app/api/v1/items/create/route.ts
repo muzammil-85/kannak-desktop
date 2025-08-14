@@ -25,6 +25,7 @@ export async function POST(request: Request) {
             unit: body.unit,
             stock: parseInt(body.stock, 10),
             lowStockAlert: body.lowStockAlert ? parseInt(body.lowStockAlert, 10) : undefined,
+            description: body.description || '',
         };
 
         // In a real app, you would save this to a database

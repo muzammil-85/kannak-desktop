@@ -7,6 +7,7 @@ export type Item = {
   stock: number;
   category: string;
   lowStockAlert?: number;
+  description?: string;
 };
 
 export type Party = {
@@ -47,6 +48,7 @@ export type SalesReturn = {
   amount: number;
   status: 'Refunded' | 'Pending';
   items: InvoiceItem[];
+  description?: string;
 };
 
 export type PurchaseItem = {
@@ -63,6 +65,7 @@ export type Purchase = {
   amount: number;
   status: 'Paid' | 'Unpaid' | 'Partial';
   items: PurchaseItem[];
+  description?: string;
 };
 
 export type PurchaseReturn = {
@@ -75,6 +78,7 @@ export type PurchaseReturn = {
   amount: number;
   status: 'Returned' | 'Pending';
   items: PurchaseItem[];
+  description?: string;
 };
 
 export type Expense = {
