@@ -482,3 +482,65 @@ Response:
     "data": [ "Building Materials", "Electricals", "Plumbing", "Paints", "Safety Gear" ],
     "errMsg": ""
 }
+
+GET /api/v1/reports/summary
+Description: Fetches a summary of all data required for the reports page.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": {
+        "invoices": [
+            {
+                "id": "1",
+                "invoiceNumber": "INV-001",
+                "customerId": "1",
+                "customerName": "ABC Constructions",
+                "date": "29/07/2024",
+                "amount": 7500,
+                "status": "Paid",
+                "items": [
+                    { "itemId": "1", "quantity": 10, "price": 450 }
+                ]
+            }
+        ],
+        "purchases": [
+            {
+                "id": "1",
+                "purchaseNumber": "PUR-001",
+                "supplierName": "Sree Ram Steels",
+                "date": "28/07/2024",
+                "amount": 13000,
+                "status": "Unpaid",
+                "items": [
+                    { "itemId": "2", "quantity": 200, "price": 65 }
+                ]
+            }
+        ],
+        "expenses": [
+            {
+                "id": "1",
+                "date": "30/07/2024",
+                "description": "Diesel for generator",
+                "category": "Fuel",
+                "amount": 1200
+            }
+        ],
+        "parties": [
+            {
+                "id": "1",
+                "name": "ABC Constructions",
+                "type": "customer",
+                "balance": 15000,
+                "phone": "9876543210",
+                "email": "contact@abc.com"
+            }
+        ],
+        "expenseCategories": [ "Fuel", "Food", "Supplies", "Travel" ]
+    },
+    "errMsg": ""
+}

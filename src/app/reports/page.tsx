@@ -50,19 +50,18 @@ function ReportsContent() {
   useEffect(() => {
     async function fetchData() {
         try {
-            const [invoicesRes, purchasesRes, expensesRes, partiesRes, expenseCategoriesRes] = await Promise.all([
-                fetch('/api/v1/invoices'),
-                fetch('/api/v1/purchases'),
-                fetch('/api/v1/expenses'),
-                fetch('/api/v1/parties'),
-                fetch('/api/v1/expenses/categories'),
-            ]);
-            
-            if(invoicesRes.ok) setInvoices((await invoicesRes.json()).data);
-            if(purchasesRes.ok) setPurchases((await purchasesRes.json()).data);
-            if(expensesRes.ok) setExpenses((await expensesRes.json()).data);
-            if(partiesRes.ok) setParties((await partiesRes.json()).data);
-            if(expenseCategoriesRes.ok) setExpenseCategories((await expenseCategoriesRes.json()).data);
+            const res = await fetch('/api/v1/reports/summary');
+            if (res.ok) {
+                const result = await res.json();
+                const data = result.data;
+                setInvoices(data.invoices || []);
+                setPurchases(data.purchases || []);
+                setExpenses(data.expenses || []);
+                setParties(data.parties || []);
+                setExpenseCategories(data.expenseCategories || []);
+            } else {
+                 throw new Error('Failed to fetch reports summary');
+            }
             
         } catch (error) {
             console.error("Failed to fetch reports data:", error);
@@ -504,5 +503,3 @@ export default function ReportsPage() {
         </Suspense>
     )
 }
-
-    
