@@ -29,7 +29,8 @@ function AddInvoiceForm() {
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestInvoiceNum, setLatestInvoiceNum] = useState(0);
   const [description, setDescription] = useState('');
-  const [roundOff, setRoundOff] = useState('');
+  const [roundOff, setRoundOff] = useState<number>(0);
+  const [grandTotal, setGrandTotal] = useState<number>(0);
 
   // Refs for focus management
   const invoiceNumberRef = useRef<HTMLInputElement>(null);
@@ -37,6 +38,15 @@ function AddInvoiceForm() {
   const datePickerRef = useRef<HTMLButtonElement>(null);
   const itemInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  
+  const subTotal = invoiceItems.reduce((total, item) => total + (item.quantity * item.price), 0);
+  const tax = subTotal * 0.18;
+  const total = subTotal + tax;
+  
+  useEffect(() => {
+    const newGrandTotal = total + roundOff;
+    setGrandTotal(newGrandTotal);
+  }, [total, roundOff]);
 
   useEffect(() => {
     itemInputRefs.current = itemInputRefs.current.slice(0, invoiceItems.length);
@@ -239,15 +249,17 @@ function AddInvoiceForm() {
     setInvoiceItems(newItems);
   };
 
-  const calculateTotal = () => {
-    return invoiceItems.reduce((total, item) => total + (item.quantity * item.price), 0);
+  const handleRoundOffChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseFloat(e.target.value) || 0;
+    setRoundOff(value);
   };
 
-  const subTotal = calculateTotal();
-  const tax = subTotal * 0.18;
-  const total = subTotal + tax;
-  const roundOffValue = parseFloat(roundOff) || 0;
-  const grandTotal = total + roundOffValue;
+  const handleGrandTotalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseFloat(e.target.value) || 0;
+    setGrandTotal(value);
+    const newRoundOff = value - total;
+    setRoundOff(newRoundOff);
+  };
 
   const handleSaveInvoice = async () => {
     if (!customer) {
@@ -472,35 +484,42 @@ function AddInvoiceForm() {
         </div>
 
         <div className="flex justify-end">
-            <div className="w-full max-w-sm space-y-2">
-                <div className="flex justify-between">
-                    <span>Subtotal</span>
-                    <span>{formatCurrency(subTotal)}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span>Tax (GST 18%)</span>
-                    <span>{formatCurrency(tax)}</span>
-                </div>
-                <div className="flex justify-between font-bold text-lg border-t pt-2">
-                    <span>Total</span>
-                    <span>{formatCurrency(total)}</span>
-                </div>
-                 <div className="flex justify-between items-center">
-                    <Label htmlFor="round-off">Round Off</Label>
-                    <Input
-                        id="round-off"
-                        type="number"
-                        value={roundOff}
-                        onChange={(e) => setRoundOff(e.target.value)}
-                        className="h-8 w-24 text-right"
-                        placeholder="0.00"
-                    />
-                </div>
-                <div className="flex justify-between font-bold text-lg border-t pt-2">
-                    <span>Grand Total</span>
-                    <span>{formatCurrency(grandTotal)}</span>
-                </div>
+          <div className="w-full max-w-sm space-y-2">
+            <div className="flex justify-between">
+              <span>Subtotal</span>
+              <span>{formatCurrency(subTotal)}</span>
             </div>
+            <div className="flex justify-between">
+              <span>Tax (GST 18%)</span>
+              <span>{formatCurrency(tax)}</span>
+            </div>
+            <div className="flex justify-between font-semibold text-lg border-t pt-2">
+              <span>Total</span>
+              <span>{formatCurrency(total)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <Label htmlFor="round-off">Round Off</Label>
+              <Input
+                id="round-off"
+                type="number"
+                value={roundOff.toFixed(2)}
+                onChange={handleRoundOffChange}
+                className="h-8 w-24 text-right"
+                placeholder="0.00"
+              />
+            </div>
+            <div className="flex justify-between items-center font-bold text-lg border-t pt-2">
+              <Label htmlFor="grand-total">Grand Total</Label>
+              <Input
+                id="grand-total"
+                type="number"
+                value={grandTotal.toFixed(2)}
+                onChange={handleGrandTotalChange}
+                className="h-9 w-32 text-right font-bold text-lg"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
         </div>
       </CardContent>
       <CardFooter className="flex justify-end gap-2">
@@ -518,3 +537,5 @@ export default function AddInvoicePage() {
         </Suspense>
     )
 }
+
+    
