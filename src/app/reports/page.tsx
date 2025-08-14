@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { invoices, purchases, expenses, formatCurrency, parties, expenseCategories as allExpenseCategories } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { FileDown, BarChart2, TrendingUp, TrendingDown, DollarSign, ShoppingCart } from 'lucide-react';
 import {
   DropdownMenu,
@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore, startOfDay } from 'date-fns';
+import type { Invoice, Purchase, Expense, Party } from '@/types';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -32,6 +33,13 @@ function ReportsContent() {
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('type') || 'Sales');
   
+  // Data state
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [parties, setParties] = useState<Party[]>([]);
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
+  
   // State for filters
   const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: new Date()});
   const [customerFilter, setCustomerFilter] = useState('all');
@@ -39,9 +47,32 @@ function ReportsContent() {
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState('all');
   const [daybookTypeFilter, setDaybookTypeFilter] = useState('all');
 
-  const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
-  const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), []);
-  const expenseCategories = useMemo(() => allExpenseCategories, []);
+  useEffect(() => {
+    async function fetchData() {
+        try {
+            const [invoicesRes, purchasesRes, expensesRes, partiesRes, expenseCategoriesRes] = await Promise.all([
+                fetch('/api/v1/invoices'),
+                fetch('/api/v1/purchases'),
+                fetch('/api/v1/expenses'),
+                fetch('/api/v1/parties'),
+                fetch('/api/v1/expenses/categories'),
+            ]);
+            
+            if(invoicesRes.ok) setInvoices((await invoicesRes.json()).data);
+            if(purchasesRes.ok) setPurchases((await purchasesRes.json()).data);
+            if(expensesRes.ok) setExpenses((await expensesRes.json()).data);
+            if(partiesRes.ok) setParties((await partiesRes.json()).data);
+            if(expenseCategoriesRes.ok) setExpenseCategories((await expenseCategoriesRes.json()).data);
+            
+        } catch (error) {
+            console.error("Failed to fetch reports data:", error);
+        }
+    }
+    fetchData();
+  }, []);
+
+  const customers = useMemo(() => parties.filter(p => p.type === 'customer'), [parties]);
+  const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), [parties]);
 
   useEffect(() => {
     const type = searchParams.get('type');
@@ -72,7 +103,7 @@ function ReportsContent() {
         expensesThisMonth: calculateTotal(expenses, thisMonthStart, thisMonthEnd),
         expensesLastMonth: calculateTotal(expenses, lastMonthStart, lastMonthEnd),
     }
-  }, []);
+  }, [invoices, purchases, expenses]);
 
   const filterByDate = (items: any[]) => {
     if (!dateRange?.from) return items;
@@ -90,7 +121,7 @@ function ReportsContent() {
         filtered = filtered.filter(invoice => invoice.customerId === customerFilter);
     }
     return filtered;
-  }, [dateRange, customerFilter]);
+  }, [invoices, dateRange, customerFilter]);
 
   const filteredPurchases = useMemo(() => {
     let filtered = filterByDate(purchases);
@@ -98,7 +129,7 @@ function ReportsContent() {
         filtered = filtered.filter(purchase => purchase.supplierName === suppliers.find(s => s.id === supplierFilter)?.name);
     }
     return filtered;
-  }, [dateRange, supplierFilter, suppliers]);
+  }, [purchases, dateRange, supplierFilter, suppliers]);
 
   const filteredExpenses = useMemo(() => {
     let filtered = filterByDate(expenses);
@@ -106,7 +137,7 @@ function ReportsContent() {
         filtered = filtered.filter(expense => expense.category === expenseCategoryFilter);
     }
     return filtered;
-  }, [dateRange, expenseCategoryFilter]);
+  }, [expenses, dateRange, expenseCategoryFilter]);
   
   const daybookTransactions = useMemo(() => {
       const sales = filterByDate(invoices).map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
@@ -120,7 +151,7 @@ function ReportsContent() {
       }
       
       return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
-  }, [dateRange, daybookTypeFilter]);
+  }, [invoices, purchases, expenses, dateRange, daybookTypeFilter]);
   
     const daybookSummary = useMemo(() => {
     if (!dateRange?.from) {
@@ -151,7 +182,7 @@ function ReportsContent() {
     const closingBalance = openingBalance + salesInRange - purchasesInRange - expensesInRange;
 
     return { openingBalance, closingBalance };
-  }, [dateRange, daybookTransactions]);
+  }, [dateRange, daybookTransactions, invoices, purchases, expenses]);
 
   const handleExport = () => {
     let csvContent = '';
@@ -473,3 +504,5 @@ export default function ReportsPage() {
         </Suspense>
     )
 }
+
+    
