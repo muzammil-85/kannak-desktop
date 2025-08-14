@@ -323,3 +323,17 @@ Response:
     ],
     "errMsg": ""
 }
+
+GET /api/v1/expenses/categories
+Description: Fetches a list of unique expense categories.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [ "Fuel", "Food", "Supplies", "Travel" ],
+    "errMsg": ""
+}

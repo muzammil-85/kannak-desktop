@@ -5,7 +5,7 @@ import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatCurrency, expenseCategories as allCategories } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import {
   Dialog,
@@ -32,9 +32,24 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
-  const [expenseCategories, setExpenseCategories] = useState(allCategories);
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
 
   const { toast } = useToast();
+
+  useEffect(() => {
+    async function fetchCategories() {
+        try {
+            const res = await fetch('/api/v1/expenses/categories');
+            if(res.ok) {
+                const data = await res.json();
+                setExpenseCategories(data.data);
+            }
+        } catch (error) {
+            console.error("Failed to fetch categories", error);
+        }
+    }
+    fetchCategories();
+  }, []);
 
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDescription = e.target.value;
@@ -171,8 +186,7 @@ export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [categoryFilter, setCategoryFilter] = useState('all');
-
-  const expenseCategories = useMemo(() => ['all', ...Array.from(new Set(expenses.map(e => e.category)))], [expenses]);
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
 
   const fetchExpenses = useCallback(async () => {
     try {
@@ -187,12 +201,29 @@ export default function ExpensesPage() {
     }
   }, []);
 
+  const fetchExpenseCategories = useCallback(async () => {
+    try {
+      const response = await fetch('/api/v1/expenses/categories');
+      if (!response.ok) {
+        throw new Error('Failed to fetch expense categories');
+      }
+      const data = await response.json();
+      setExpenseCategories(['all', ...data.data]);
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
+
   useEffect(() => {
     fetchExpenses();
-  }, [fetchExpenses]);
+    fetchExpenseCategories();
+  }, [fetchExpenses, fetchExpenseCategories]);
 
   const handleExpenseAdded = (newExpense: Expense) => {
     setExpenses(prevExpenses => [newExpense, ...prevExpenses]);
+    if (!expenseCategories.includes(newExpense.category)) {
+      setExpenseCategories(prev => [...prev, newExpense.category]);
+    }
   };
   
   const filteredExpenses = useMemo(() => {
