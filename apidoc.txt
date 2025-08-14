@@ -1,3 +1,40 @@
+POST /api/v1/invoices
+Description: Creates a new sales invoice.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "invoiceNumber": "INV-004",
+    "customerId": "1",
+    "customerName": "ABC Constructions",
+    "date": "30/07/2024",
+    "amount": 5500,
+    "status": "Unpaid",
+    "items": [
+        { "itemId": "1", "quantity": 10, "price": 450 },
+        { "itemId": "5", "quantity": 2, "price": 500 }
+    ]
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "4",
+        "invoiceNumber": "INV-004",
+        "customerId": "1",
+        "customerName": "ABC Constructions",
+        "date": "30/07/2024",
+        "amount": 5500,
+        "status": "Unpaid",
+        "items": [
+            { "itemId": "1", "quantity": 10, "price": 450 },
+            { "itemId": "5", "quantity": 2, "price": 500 }
+        ]
+    },
+    "errMsg": ""
+}
+
 GET /api/v1/invoices
 Description: Fetches a list of sales invoices.
 Authorization: Bearer {access_token}

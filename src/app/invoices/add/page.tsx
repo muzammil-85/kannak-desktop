@@ -192,7 +192,7 @@ function AddInvoiceForm() {
     return invoiceItems.reduce((total, item) => total + (item.quantity * item.price), 0);
   };
 
-  const handleSaveInvoice = () => {
+  const handleSaveInvoice = async () => {
     if (!customer) {
         toast({ variant: 'destructive', title: 'Please select a customer.' });
         return;
@@ -202,11 +202,36 @@ function AddInvoiceForm() {
         return;
     }
     
-    // Logic to save the invoice would go here.
-    // For now, we'll just show a success message and redirect.
+    const invoiceData = {
+        invoiceNumber,
+        customerId: customer,
+        customerName,
+        date: invoiceDate ? format(invoiceDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
+        items: invoiceItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+        amount: calculateTotal() * 1.18,
+    };
     
-    toast({ title: 'Invoice Saved', description: 'Your new invoice has been created successfully.' });
-    router.push('/invoices');
+    try {
+        const response = await fetch('/api/v1/invoices', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(invoiceData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.errMsg || 'Failed to save invoice.');
+        }
+
+        toast({ title: 'Invoice Saved', description: 'Your new invoice has been created successfully.' });
+        router.push('/invoices');
+
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
   }
 
   return (
