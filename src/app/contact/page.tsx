@@ -67,7 +67,7 @@ export default function ContactPage() {
                       <Mail className="h-6 w-6 text-primary mt-1" />
                       <div>
                           <p className="font-semibold">Email</p>
-                          <p className="text-muted-foreground">contact@kanak.com</p>
+                          <p className="text-muted-foreground">contactkannakteam@gmail.com</p>
                       </div>
                   </div>
               </CardContent>

@@ -77,7 +77,7 @@ export default function PrivacyPolicyPage() {
         </CardHeader>
         <CardContent className="space-y-4 text-muted-foreground">
           <p>
-            If you have questions or comments about this Privacy Policy, please contact us at: contact@kanak.com
+            If you have questions or comments about this Privacy Policy, please contact us at: contactkannakteam@gmail.com
           </p>
         </CardContent>
       </Card>
