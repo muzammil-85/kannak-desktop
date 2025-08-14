@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -12,6 +13,7 @@ import {
   Users,
   BarChart2,
   Undo2,
+  FileClock,
 } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -69,12 +71,21 @@ const navItems = [
   },
 ];
 
-export function SidebarNav() {
+const adminNavItems = [
+    {
+        href: '/activity-log',
+        label: 'Activity Log',
+        icon: FileClock,
+    }
+]
+
+export function SidebarNav({ user }: { user: { username: string } | null }) {
   const pathname = usePathname();
+  const allNavItems = user?.username === 'admin' ? [...navItems, ...adminNavItems] : navItems;
 
   return (
     <SidebarMenu>
-      {navItems.map((item) => (
+      {allNavItems.map((item) => (
         <SidebarMenuItem key={item.href}>
           <SidebarMenuButton
             asChild

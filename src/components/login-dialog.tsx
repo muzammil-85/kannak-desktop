@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { KanakLogo } from './kanak-logo';
 
 interface LoginDialogProps {
-  onLogin: () => void;
+  onLogin: (username: string) => void;
 }
 
 export function LoginDialog({ onLogin }: LoginDialogProps) {
@@ -24,12 +24,12 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
     setError('');
 
     // In a real application, you would have more robust authentication logic.
-    if (username === 'admin' && password === 'admin') {
+    if ((username === 'admin' && password === 'admin') || (username === 'employee1' && password === 'employee1')) {
       toast({
         title: 'Login Successful',
-        description: 'Welcome back!',
+        description: `Welcome back, ${username}!`,
       });
-      onLogin();
+      onLogin(username);
     } else {
       setError('Invalid username or password.');
     }

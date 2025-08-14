@@ -1,3 +1,4 @@
+
 export type Item = {
   id: string;
   name: string;
@@ -95,4 +96,12 @@ export type Notification = {
   message: string;
   read: boolean;
   date: Date;
+};
+
+export type ActivityLog = {
+    id: string;
+    date: string;
+    user: string;
+    action: string;
+    details: string;
 };

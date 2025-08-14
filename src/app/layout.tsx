@@ -9,7 +9,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { SidebarNav } from '@/components/sidebar-nav';
 import { AppHeader } from '@/components/app-header';
 import { KanakLogo } from '@/components/kanak-logo';
-import { Settings } from 'lucide-react';
+import { Settings, FileText } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import Link from 'next/link';
 import { LoginDialog } from '@/components/login-dialog';
@@ -25,13 +25,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
+  const [user, setUser] = React.useState<{ username: string } | null>(null);
 
-  const handleLogin = () => {
+  const handleLogin = (username: string) => {
     setIsAuthenticated(true);
+    setUser({ username });
   };
   
   const handleLogout = () => {
     setIsAuthenticated(false);
+    setUser(null);
   }
 
   return (
@@ -54,18 +57,20 @@ export default function RootLayout({
                     <KanakLogo />
                 </SidebarHeader>
                 <SidebarContent>
-                    <SidebarNav />
+                    <SidebarNav user={user} />
                 </SidebarContent>
                 <SidebarFooter>
                     <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild>
-                        <Link href="/settings">
-                            <Settings />
-                            <span>Settings</span>
-                        </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
+                    {user?.username === 'admin' && (
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild>
+                            <Link href="/settings">
+                                <Settings />
+                                <span>Settings</span>
+                            </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    )}
                     </SidebarMenu>
                 </SidebarFooter>
                 </Sidebar>
