@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -29,6 +29,24 @@ function AddInvoiceForm() {
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestInvoiceNum, setLatestInvoiceNum] = useState(0);
   const [description, setDescription] = useState('');
+
+  // Refs for focus management
+  const invoiceNumberRef = useRef<HTMLInputElement>(null);
+  const customerInputRef = useRef<HTMLInputElement>(null);
+  const datePickerRef = useRef<HTMLButtonElement>(null);
+  const itemInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    itemInputRefs.current = itemInputRefs.current.slice(0, invoiceItems.length);
+  }, [invoiceItems]);
+  
+  const handleKeyDown = (e: React.KeyboardEvent, nextRef?: React.RefObject<HTMLElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      nextRef?.current?.focus();
+    }
+  };
 
   const updateInvoiceDetails = (invNumber: string) => {
     setInvoiceNumber(invNumber);
@@ -80,6 +98,8 @@ function AddInvoiceForm() {
       const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
       updateInvoiceDetails(nextInvoiceNumber);
     }
+    
+    invoiceNumberRef.current?.focus();
   }, [searchParams]);
 
   const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,24 +120,26 @@ function AddInvoiceForm() {
   };
   
   const handleInvoiceNumberKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    
-    e.preventDefault();
-    const parts = invoiceNumber.split('-');
-    if (parts.length !== 2 || isNaN(parseInt(parts[1]))) return;
-    
-    let currentNum = parseInt(parts[1]);
-    
-    if (e.key === 'ArrowUp') {
-        const nextNum = currentNum + 1;
-        if (nextNum > latestInvoiceNum + 1) return;
-        currentNum++;
-    } else if (e.key === 'ArrowDown') {
-        if (currentNum > 1) currentNum--;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const parts = invoiceNumber.split('-');
+      if (parts.length !== 2 || isNaN(parseInt(parts[1]))) return;
+      
+      let currentNum = parseInt(parts[1]);
+      
+      if (e.key === 'ArrowUp') {
+          const nextNum = currentNum + 1;
+          if (nextNum > latestInvoiceNum + 1) return;
+          currentNum++;
+      } else if (e.key === 'ArrowDown') {
+          if (currentNum > 1) currentNum--;
+      }
+      
+      const newInvoiceNumber = `${parts[0]}-${currentNum.toString().padStart(3, '0')}`;
+      updateInvoiceDetails(newInvoiceNumber);
+    } else {
+      handleKeyDown(e, customerInputRef);
     }
-    
-    const newInvoiceNumber = `${parts[0]}-${currentNum.toString().padStart(3, '0')}`;
-    updateInvoiceDetails(newInvoiceNumber);
   }
 
   const handleCustomerFocus = () => {
@@ -144,10 +166,14 @@ function AddInvoiceForm() {
     setCustomer(selectedParty.id);
     setCustomerName(selectedParty.name);
     setCustomerSuggestions([]);
+    datePickerRef.current?.focus();
   };
 
   const handleAddItem = () => {
     setInvoiceItems([...invoiceItems, { itemId: '', name: '', quantity: 1, price: 0 }]);
+    setTimeout(() => {
+        itemInputRefs.current[invoiceItems.length]?.focus();
+    }, 0);
   };
 
   const handleItemFocus = (index: number) => {
@@ -184,6 +210,13 @@ function AddInvoiceForm() {
     const newItemSuggestions = { ...itemSuggestions };
     delete newItemSuggestions[index];
     setItemSuggestions(newItemSuggestions);
+    // Focus next input in the row (quantity)
+    const form = (itemInputRefs.current[index]?.form);
+    if(form) {
+        const inputs = Array.from(form.elements) as HTMLInputElement[];
+        const currentIndex = inputs.indexOf(itemInputRefs.current[index] as HTMLInputElement);
+        inputs[currentIndex + 1]?.focus();
+    }
   };
   
   const handleItemQuantityChange = (index: number, value: string) => {
@@ -266,16 +299,25 @@ function AddInvoiceForm() {
         <div className="grid md:grid-cols-3 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="invoice-number">Invoice #</Label>
-                <Input id="invoice-number" value={invoiceNumber} onChange={handleInvoiceNumberChange} onKeyDown={handleInvoiceNumberKeyDown} placeholder="e.g. INV-004" />
+                <Input 
+                  id="invoice-number" 
+                  ref={invoiceNumberRef}
+                  value={invoiceNumber} 
+                  onChange={handleInvoiceNumberChange} 
+                  onKeyDown={handleInvoiceNumberKeyDown} 
+                  placeholder="e.g. INV-004" 
+                />
             </div>
           <div className="grid gap-2 relative">
             <Label htmlFor="customer">Customer</Label>
             <Input
               id="customer"
+              ref={customerInputRef}
               value={customerName}
               onChange={handleCustomerChange}
               onFocus={handleCustomerFocus}
               onBlur={() => setTimeout(() => setCustomerSuggestions([]), 150)}
+              onKeyDown={(e) => handleKeyDown(e, datePickerRef)}
               placeholder="Type to search for a customer"
               autoComplete="off"
             />
@@ -297,7 +339,12 @@ function AddInvoiceForm() {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="invoice-date">Invoice Date</Label>
-            <DatePicker date={invoiceDate} setDate={setInvoiceDate} />
+            <DatePicker 
+                date={invoiceDate} 
+                setDate={setInvoiceDate}
+                // @ts-ignore - ref prop is not available on DatePicker but we need it for focus management
+                ref={datePickerRef}
+            />
           </div>
         </div>
 
@@ -325,11 +372,20 @@ function AddInvoiceForm() {
                   <TableRow key={index}>
                     <TableCell className="relative">
                       <Input
+                        ref={el => itemInputRefs.current[index] = el}
                         placeholder="Type to search an item"
                         value={item.name}
                         onChange={(e) => handleItemTextChange(index, e.target.value)}
                         onFocus={() => handleItemFocus(index)}
                         onBlur={() => setTimeout(() => setItemSuggestions(prev => ({...prev, [index]: []})), 150)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && e.currentTarget.form) {
+                                e.preventDefault();
+                                const inputs = Array.from(e.currentTarget.form.elements) as HTMLInputElement[];
+                                const currentIndex = inputs.indexOf(e.currentTarget);
+                                inputs[currentIndex + 1]?.focus();
+                            }
+                        }}
                         autoComplete="off"
                       />
                       {itemSuggestions[index] && itemSuggestions[index].length > 0 && (
@@ -354,6 +410,14 @@ function AddInvoiceForm() {
                         min="0"
                         value={item.quantity} 
                         onChange={(e) => handleItemQuantityChange(index, e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && e.currentTarget.form) {
+                                e.preventDefault();
+                                const inputs = Array.from(e.currentTarget.form.elements) as HTMLInputElement[];
+                                const currentIndex = inputs.indexOf(e.currentTarget);
+                                inputs[currentIndex + 1]?.focus();
+                            }
+                        }}
                       />
                     </TableCell>
                     <TableCell>
@@ -363,6 +427,17 @@ function AddInvoiceForm() {
                           onChange={(e) => handleItemPriceChange(index, e.target.value)}
                           className="text-right"
                           min="0"
+                           onKeyDown={(e) => {
+                                if (e.key === 'Enter' && e.currentTarget.form) {
+                                    e.preventDefault();
+                                    // if last item, add new item, else focus next item name
+                                    if(index === invoiceItems.length - 1) {
+                                        handleAddItem();
+                                    } else {
+                                        itemInputRefs.current[index + 1]?.focus();
+                                    }
+                                }
+                            }}
                       />
                     </TableCell>
                     <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
@@ -382,6 +457,7 @@ function AddInvoiceForm() {
             <Label htmlFor="description">Description (Optional)</Label>
             <Textarea
                 id="description"
+                ref={descriptionRef}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add any notes or additional details for the invoice..."
