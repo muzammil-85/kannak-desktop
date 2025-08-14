@@ -21,7 +21,10 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import type { Expense } from '@/types';
-import { format } from 'date-fns';
+import { format, parse, isWithinInterval, startOfDay } from 'date-fns';
+import type { DateRange } from 'react-day-picker';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Expense) => void }) {
   const [open, setOpen] = useState(false);
@@ -166,6 +169,10 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
+  const expenseCategories = useMemo(() => ['all', ...Array.from(new Set(expenses.map(e => e.category)))], [expenses]);
 
   const fetchExpenses = useCallback(async () => {
     try {
@@ -187,6 +194,33 @@ export default function ExpensesPage() {
   const handleExpenseAdded = (newExpense: Expense) => {
     setExpenses(prevExpenses => [newExpense, ...prevExpenses]);
   };
+  
+  const filteredExpenses = useMemo(() => {
+    return expenses.filter(expense => {
+      // Date filter
+      if (dateRange?.from) {
+        const expenseDate = parse(expense.date, 'dd/MM/yyyy', new Date());
+        const toDate = dateRange.to || dateRange.from;
+        if (!isWithinInterval(expenseDate, { start: startOfDay(dateRange.from), end: startOfDay(toDate) })) {
+          return false;
+        }
+      }
+
+      // Category filter
+      if (categoryFilter !== 'all' && expense.category !== categoryFilter) {
+        return false;
+      }
+      
+      return true;
+    });
+  }, [expenses, dateRange, categoryFilter]);
+
+  const clearFilters = () => {
+    setDateRange(undefined);
+    setCategoryFilter('all');
+  };
+
+  const hasActiveFilters = dateRange || categoryFilter !== 'all';
 
   return (
     <Card>
@@ -195,6 +229,33 @@ export default function ExpensesPage() {
         <AddExpenseDialog onExpenseAdded={handleExpenseAdded} />
       </CardHeader>
       <CardContent>
+        <div className="mb-4 p-4 border rounded-lg bg-muted/50">
+            <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                    <Label>Filter by Date</Label>
+                    <DateRangePicker date={dateRange} setDate={setDateRange} className="w-full" />
+                </div>
+                <div className="flex-1 md:flex-none md:w-56">
+                    <Label>Filter by Category</Label>
+                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="All Categories" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {expenseCategories.map(cat => (
+                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                {hasActiveFilters &&
+                    <div className="flex items-end">
+                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                    </div>
+                }
+            </div>
+        </div>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -205,7 +266,7 @@ export default function ExpensesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {expenses.map((expense) => (
+            {filteredExpenses.length > 0 ? filteredExpenses.map((expense) => (
               <TableRow key={expense.id}>
                 <TableCell>{expense.date}</TableCell>
                 <TableCell className="font-medium">{expense.description}</TableCell>
@@ -214,7 +275,13 @@ export default function ExpensesPage() {
                 </TableCell>
                 <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={4} className="text-center h-24">
+                  No expenses found for the selected filters.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>
