@@ -1,10 +1,11 @@
+
 "use client";
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { expenses, formatCurrency, expenseCategories as allCategories } from '@/lib/data';
+import { formatCurrency, expenseCategories as allCategories } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import {
   Dialog,
@@ -19,8 +20,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import type { Expense } from '@/types';
+import { format } from 'date-fns';
 
-function AddExpenseDialog() {
+function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Expense) => void }) {
   const [open, setOpen] = useState(false);
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
@@ -55,21 +58,50 @@ function AddExpenseDialog() {
     setCategorySuggestions([]);
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!description || !category || !amount) {
       toast({ variant: 'destructive', title: 'All fields are required.' });
       return;
     }
+    
+    const expenseData = {
+        description,
+        category,
+        amount: parseFloat(amount),
+        date: format(new Date(), 'dd/MM/yyyy')
+    };
 
-    if (!expenseCategories.find(c => c.toLowerCase() === category.toLowerCase())) {
-        setExpenseCategories([...expenseCategories, category]);
+    try {
+        const response = await fetch('/api/v1/expenses/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(expenseData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.errMsg || 'Failed to save expense.');
+        }
+
+        const newExpense = await response.json();
+        onExpenseAdded(newExpense.data);
+
+        if (!expenseCategories.find(c => c.toLowerCase() === category.toLowerCase())) {
+            setExpenseCategories([...expenseCategories, category]);
+        }
+
+        toast({ title: 'Expense Saved', description: 'Your expense has been logged successfully.' });
+        setOpen(false);
+        setDescription('');
+        setCategory('');
+        setAmount('');
+
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
     }
-
-    toast({ title: 'Expense Saved', description: 'Your expense has been logged successfully.' });
-    setOpen(false);
-    setDescription('');
-    setCategory('');
-    setAmount('');
   };
 
   return (
@@ -133,11 +165,34 @@ function AddExpenseDialog() {
 }
 
 export default function ExpensesPage() {
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+
+  const fetchExpenses = useCallback(async () => {
+    try {
+      const response = await fetch('/api/v1/expenses');
+      if (!response.ok) {
+        throw new Error('Failed to fetch expenses');
+      }
+      const data = await response.json();
+      setExpenses(data.data);
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchExpenses();
+  }, [fetchExpenses]);
+
+  const handleExpenseAdded = (newExpense: Expense) => {
+    setExpenses(prevExpenses => [newExpense, ...prevExpenses]);
+  };
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Expenses</CardTitle>
-        <AddExpenseDialog />
+        <AddExpenseDialog onExpenseAdded={handleExpenseAdded} />
       </CardHeader>
       <CardContent>
         <Table>

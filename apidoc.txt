@@ -276,3 +276,50 @@ Response:
     ],
     "errMsg": ""
 }
+
+POST /api/v1/expenses/create
+Description: Creates a new expense.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "description": "Diesel for generator",
+    "category": "Fuel",
+    "amount": 1200,
+    "date": "31/07/2024"
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "5",
+        "description": "Diesel for generator",
+        "category": "Fuel",
+        "amount": 1200,
+        "date": "31/07/2024"
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/expenses
+Description: Fetches a list of expenses.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "date": "30/07/2024",
+            "description": "Diesel for generator",
+            "category": "Fuel",
+            "amount": 1200
+        }
+    ],
+    "errMsg": ""
+}
