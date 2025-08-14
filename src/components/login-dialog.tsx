@@ -17,7 +17,7 @@ interface LoginDialogProps {
 export function LoginDialog({ onLogin }: LoginDialogProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, seterror] = useState('');
+  const [error, setError] = useState('');
   const { toast } = useToast();
 
   const handleLoginSubmit = (e: React.FormEvent) => {
@@ -41,7 +41,7 @@ export function LoginDialog({ onLogin }: LoginDialogProps) {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
             <div className="flex justify-center mb-4">
-              <KanakLogo className="!text-primary text-4xl" />
+              <KanakLogo className="!text-primary text-4xl"/>
             </div>
           <CardTitle>Login to your Account</CardTitle>
           <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
