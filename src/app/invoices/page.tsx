@@ -27,8 +27,8 @@ export default function InvoicesPage() {
     async function fetchData() {
       try {
         const [invoicesRes, customersRes] = await Promise.all([
-            fetch('/api/invoices'),
-            fetch('/api/parties?type=customer')
+            fetch('/api/v1/invoices'),
+            fetch('/api/v1/parties?type=customer')
         ]);
 
         if (!invoicesRes.ok || !customersRes.ok) {

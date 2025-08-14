@@ -1,4 +1,4 @@
-POST /api/invoices
+GET /api/v1/invoices
 Description: Fetches a list of sales invoices.
 Authorization: Bearer {access_token}
 Content-Type: application/json
@@ -27,7 +27,7 @@ Response:
     "errMsg": ""
 }
 
-POST /api/parties
+GET /api/v1/parties
 Description: Fetches a list of parties (customers or suppliers). Can be filtered by type.
 Authorization: Bearer {access_token}
 Content-Type: application/json
