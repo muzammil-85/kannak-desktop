@@ -107,3 +107,12 @@ export type ActivityLog = {
     action: string;
     details: string;
 };
+
+export type SummaryData = {
+  invoices: Invoice[];
+  purchases: Purchase[];
+  expenses: Expense[];
+  parties: Party[];
+  expenseCategories: string[];
+  salesReturns: SalesReturn[];
+};
