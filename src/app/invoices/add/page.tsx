@@ -11,10 +11,21 @@ import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { parties, items, formatCurrency, invoices as existingInvoices } from '@/lib/data';
 import { PlusCircle, X, ArrowLeft } from 'lucide-react';
-import type { Item, Invoice } from '@/types';
+import type { Item, Invoice, InvoiceItem } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
+
+type InvoiceItemState = {
+    itemId: string;
+    name: string;
+    quantity: number;
+    price: number;
+    discount: number;
+    sgst: number;
+    cgst: number;
+    igst: number;
+}
 
 function AddInvoiceForm() {
   const router = useRouter();
@@ -25,7 +36,7 @@ function AddInvoiceForm() {
   const [customerName, setCustomerName] = useState('');
   const [customerSuggestions, setCustomerSuggestions] = useState<(typeof parties)>([]);
   const [invoiceDate, setInvoiceDate] = useState<Date | undefined>(new Date());
-  const [invoiceItems, setInvoiceItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
+  const [invoiceItems, setInvoiceItems] = useState<InvoiceItemState[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestInvoiceNum, setLatestInvoiceNum] = useState(0);
   const [description, setDescription] = useState('');
@@ -39,7 +50,11 @@ function AddInvoiceForm() {
   const itemInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
-  const subTotal = invoiceItems.reduce((total, item) => total + (item.quantity * item.price), 0);
+  const subTotal = invoiceItems.reduce((total, item) => {
+    const itemTotal = (item.quantity * item.price) - item.discount + item.sgst + item.cgst + item.igst;
+    return total + itemTotal;
+  }, 0);
+
   const total = subTotal;
   
   useEffect(() => {
@@ -79,6 +94,10 @@ function AddInvoiceForm() {
                 name: itemDetails?.name || '',
                 quantity: item.quantity,
                 price: item.price,
+                discount: item.discount || 0,
+                sgst: item.sgst || 0,
+                cgst: item.cgst || 0,
+                igst: item.igst || 0,
             };
         });
         setInvoiceItems(loadedItems);
@@ -87,7 +106,7 @@ function AddInvoiceForm() {
         setCustomer('');
         setCustomerName('');
         setInvoiceDate(new Date());
-        setInvoiceItems([{ itemId: '', name: '', quantity: 1, price: 0 }]);
+        setInvoiceItems([{ itemId: '', name: '', quantity: 1, price: 0, discount: 0, sgst: 0, cgst: 0, igst: 0 }]);
         setDescription('');
     }
   }
@@ -180,7 +199,7 @@ function AddInvoiceForm() {
   };
 
   const handleAddItem = () => {
-    setInvoiceItems([...invoiceItems, { itemId: '', name: '', quantity: 1, price: 0 }]);
+    setInvoiceItems([...invoiceItems, { itemId: '', name: '', quantity: 1, price: 0, discount: 0, sgst: 0, cgst: 0, igst: 0 }]);
     setTimeout(() => {
         itemInputRefs.current[invoiceItems.length]?.focus();
     }, 0);
@@ -229,17 +248,10 @@ function AddInvoiceForm() {
     }
   };
   
-  const handleItemQuantityChange = (index: number, value: string) => {
+  const handleItemFieldChange = (index: number, field: keyof InvoiceItemState, value: string) => {
     const newItems = [...invoiceItems];
-    const quantity = parseInt(value, 10) || 0;
-    newItems[index].quantity = quantity >= 0 ? quantity : 0;
-    setInvoiceItems(newItems);
-  }
-
-  const handleItemPriceChange = (index: number, value: string) => {
-    const newItems = [...invoiceItems];
-    const price = parseFloat(value) || 0;
-    newItems[index].price = price >= 0 ? price : 0;
+    const numValue = parseFloat(value) || 0;
+    newItems[index] = { ...newItems[index], [field]: numValue >= 0 ? numValue : 0 };
     setInvoiceItems(newItems);
   };
 
@@ -275,7 +287,7 @@ function AddInvoiceForm() {
         customerId: customer,
         customerName,
         date: invoiceDate ? format(invoiceDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
-        items: invoiceItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+        items: invoiceItems.map(({ itemId, quantity, price, discount, sgst, cgst, igst }) => ({ itemId, quantity, price, discount, sgst, cgst, igst })),
         amount: grandTotal,
         description,
     };
@@ -374,13 +386,17 @@ function AddInvoiceForm() {
                     Add Item
                 </Button>
             </div>
-          <div className="overflow-visible">
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Item</TableHead>
+                  <TableHead className="min-w-[200px]">Item</TableHead>
                   <TableHead className="w-[100px]">Qty</TableHead>
                   <TableHead className="w-[120px] text-right">Price</TableHead>
+                  <TableHead className="w-[120px] text-right">Discount</TableHead>
+                  <TableHead className="w-[120px] text-right">SGST</TableHead>
+                  <TableHead className="w-[120px] text-right">CGST</TableHead>
+                  <TableHead className="w-[120px] text-right">IGST</TableHead>
                   <TableHead className="w-[120px] text-right">Total</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
@@ -427,38 +443,55 @@ function AddInvoiceForm() {
                         type="number" 
                         min="0"
                         value={item.quantity} 
-                        onChange={(e) => handleItemQuantityChange(index, e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' && e.currentTarget.form) {
-                                e.preventDefault();
-                                const inputs = Array.from(e.currentTarget.form.elements) as HTMLInputElement[];
-                                const currentIndex = inputs.indexOf(e.currentTarget);
-                                inputs[currentIndex + 1]?.focus();
-                            }
-                        }}
+                        onChange={(e) => handleItemFieldChange(index, 'quantity', e.target.value)}
                       />
                     </TableCell>
                     <TableCell>
                       <Input
                           type="number"
                           value={item.price}
-                          onChange={(e) => handleItemPriceChange(index, e.target.value)}
+                          onChange={(e) => handleItemFieldChange(index, 'price', e.target.value)}
                           className="text-right"
                           min="0"
-                           onKeyDown={(e) => {
-                                if (e.key === 'Enter' && e.currentTarget.form) {
-                                    e.preventDefault();
-                                    // if last item, add new item, else focus next item name
-                                    if(index === invoiceItems.length - 1) {
-                                        handleAddItem();
-                                    } else {
-                                        itemInputRefs.current[index + 1]?.focus();
-                                    }
-                                }
-                            }}
                       />
                     </TableCell>
-                    <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
+                     <TableCell>
+                      <Input
+                          type="number"
+                          value={item.discount}
+                          onChange={(e) => handleItemFieldChange(index, 'discount', e.target.value)}
+                          className="text-right"
+                          min="0"
+                      />
+                    </TableCell>
+                     <TableCell>
+                      <Input
+                          type="number"
+                          value={item.sgst}
+                          onChange={(e) => handleItemFieldChange(index, 'sgst', e.target.value)}
+                          className="text-right"
+                          min="0"
+                      />
+                    </TableCell>
+                     <TableCell>
+                      <Input
+                          type="number"
+                          value={item.cgst}
+                          onChange={(e) => handleItemFieldChange(index, 'cgst', e.target.value)}
+                          className="text-right"
+                          min="0"
+                      />
+                    </TableCell>
+                     <TableCell>
+                      <Input
+                          type="number"
+                          value={item.igst}
+                          onChange={(e) => handleItemFieldChange(index, 'igst', e.target.value)}
+                          className="text-right"
+                          min="0"
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency((item.quantity * item.price) - item.discount + item.sgst + item.cgst + item.igst)}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
                           <X className="h-4 w-4" />
@@ -532,5 +565,3 @@ export default function AddInvoicePage() {
         </Suspense>
     )
 }
-
-    

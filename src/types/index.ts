@@ -24,6 +24,10 @@ export type InvoiceItem = {
   itemId: string;
   quantity: number;
   price: number;
+  discount?: number;
+  sgst?: number;
+  cgst?: number;
+  igst?: number;
 };
 
 export type Invoice = {
