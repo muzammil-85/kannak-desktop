@@ -9,21 +9,41 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { parties, items, invoices, formatCurrency, salesReturns as existingSalesReturns } from '@/lib/data';
-import { PlusCircle, X, ArrowLeft } from 'lucide-react';
+import { items, formatCurrency, salesReturns as existingSalesReturns } from '@/lib/data';
+import { ArrowLeft } from 'lucide-react';
 import type { Item, Invoice } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { format } from 'date-fns';
+
 
 function AddSalesReturnForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [returnNumber, setReturnNumber] = useState('');
   const [invoiceId, setInvoiceId] = useState<string>('');
   const [returnDate, setReturnDate] = useState<Date | undefined>(new Date());
   const [returnedItems, setReturnedItems] = useState<{ itemId: string; name: string; quantity: number; price: number; maxQuantity: number }[]>([]);
   
+  useEffect(() => {
+    async function fetchInvoices() {
+        try {
+            const res = await fetch('/api/v1/invoices');
+            if (!res.ok) {
+                throw new Error('Failed to fetch invoices');
+            }
+            const data = await res.json();
+            setInvoices(data.data);
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch invoices.' });
+        }
+    }
+    fetchInvoices();
+  }, [toast]);
+
   useEffect(() => {
     const returnNumberParam = searchParams.get('returnNumber');
     const existingReturn = existingSalesReturns.find(sr => sr.returnNumber === returnNumberParam);
@@ -44,7 +64,7 @@ function AddSalesReturnForm() {
         const nextReturnNumber = `SR-${(latest + 1).toString().padStart(3, '0')}`;
         setReturnNumber(nextReturnNumber);
     }
-  }, [searchParams]);
+  }, [searchParams, invoices]);
 
   const handleInvoiceChange = (selectedInvoiceId: string, prefilledItems:any[] = []) => {
     setInvoiceId(selectedInvoiceId);
@@ -81,7 +101,7 @@ function AddSalesReturnForm() {
     return returnedItems.reduce((total, item) => total + (item.quantity * item.price), 0);
   };
 
-  const handleSaveReturn = () => {
+  const handleSaveReturn = async () => {
     const selectedInvoice = invoices.find(inv => inv.id === invoiceId);
     if (!selectedInvoice) {
         toast({ variant: 'destructive', title: 'Please select an invoice.' });
@@ -92,9 +112,34 @@ function AddSalesReturnForm() {
         return;
     }
     
-    // Logic to save the sales return would go here.
-    toast({ title: 'Sales Return Saved', description: 'Your new sales return has been created successfully.' });
-    router.push('/sales-returns');
+    const returnData = {
+        returnNumber,
+        invoiceNumber: selectedInvoice.invoiceNumber,
+        customerId: selectedInvoice.customerId,
+        customerName: selectedInvoice.customerName,
+        date: returnDate ? format(returnDate, 'dd/MM/yyyy') : '',
+        amount: calculateTotal(),
+        items: returnedItems.filter(item => item.quantity > 0).map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+    };
+
+    try {
+        const response = await fetch('/api/v1/sales-returns/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(returnData)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.errMsg || 'Failed to save sales return.');
+        }
+        
+        toast({ title: 'Sales Return Saved', description: 'Your new sales return has been created successfully.' });
+        router.push('/sales-returns');
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
   }
   
   const selectedInvoiceDetails = invoices.find(inv => inv.id === invoiceId);

@@ -88,3 +88,67 @@ Response:
     ],
     "errMsg": ""
 }
+
+POST /api/v1/sales-returns/create
+Description: Creates a new sales return.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "returnNumber": "SR-002",
+    "invoiceNumber": "INV-002",
+    "customerId": "3",
+    "customerName": "Prestige Plumbing",
+    "date": "31/07/2024",
+    "amount": 700,
+    "items": [
+        { "itemId": "5", "quantity": 2, "price": 350 }
+    ]
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "2",
+        "returnNumber": "SR-002",
+        "invoiceNumber": "INV-002",
+        "customerId": "3",
+        "customerName": "Prestige Plumbing",
+        "date": "31/07/2024",
+        "amount": 700,
+        "status": "Pending",
+        "items": [
+            { "itemId": "5", "quantity": 2, "price": 350 }
+        ]
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/sales-returns
+Description: Fetches a list of sales returns.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "returnNumber": "SR-001",
+            "invoiceNumber": "INV-001",
+            "customerId": "1",
+            "customerName": "ABC Constructions",
+            "date": "30/07/2024",
+            "amount": 450,
+            "status": "Refunded",
+            "items": [
+                { "itemId": "1", "quantity": 1, "price": 450 }
+            ]
+        }
+    ],
+    "errMsg": ""
+}

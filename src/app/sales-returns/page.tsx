@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { salesReturns as allSalesReturns, formatCurrency, parties } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
-import type { SalesReturn } from '@/types';
+import type { SalesReturn, Party } from '@/types';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -18,18 +18,36 @@ import { parse, isWithinInterval, startOfDay } from 'date-fns';
 
 export default function SalesReturnsPage() {
   const [salesReturns, setSalesReturns] = useState<SalesReturn[]>([]);
+  const [customers, setCustomers] = useState<Party[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   
   useEffect(() => {
-    // This timeout is to ensure we avoid hydration errors
-    setTimeout(() => {
-        setSalesReturns(allSalesReturns);
-    }, 0);
-  }, []);
+    async function fetchData() {
+        try {
+            const [returnsRes, customersRes] = await Promise.all([
+                fetch('/api/v1/sales-returns'),
+                fetch('/api/v1/parties?type=customer')
+            ]);
+            
+            if (!returnsRes.ok || !customersRes.ok) {
+                console.error("Failed to fetch data");
+                return;
+            }
 
-  const customers = useMemo(() => parties.filter(p => p.type === 'customer'), []);
+            const returnsData = await returnsRes.json();
+            const customersData = await customersRes.json();
+            
+            setSalesReturns(returnsData.data);
+            setCustomers(customersData.data);
+        } catch (error) {
+            console.error("Error fetching data:", error);
+        }
+    }
+    
+    fetchData();
+  }, []);
 
   const filteredSalesReturns = useMemo(() => {
     return salesReturns.filter(sreturn => {
