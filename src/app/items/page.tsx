@@ -98,7 +98,7 @@ export default function ItemsPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => handleExportCSV(items)}>Export as CSV</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportCSV(filteredItems)}>Export as CSV</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
