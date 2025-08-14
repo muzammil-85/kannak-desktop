@@ -1,14 +1,45 @@
+
 "use client";
 
 import * as React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+// Mock user data for display purposes
+const mockUsers = [
+  { id: '1', username: 'admin', role: 'Admin' },
+  { id: '2', username: 'employee1', role: 'Employee' },
+];
 
 export default function SettingsPage() {
+  const { toast } = useToast();
+
+  const handlePasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    // In a real app, you'd have logic to change the password.
+    toast({
+      title: 'Password Changed',
+      description: 'Your password has been updated successfully.',
+    });
+  };
+  
+  const handleAddUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    // In a real app, you'd add the user to your database.
+    toast({
+      title: 'User Added',
+      description: 'The new employee account has been created.',
+    });
+  }
+
   const infoLinks = [
     { label: 'About Us', href: '/about' },
     { label: 'Privacy & Policy', href: '/privacy' },
@@ -24,6 +55,82 @@ export default function SettingsPage() {
         </p>
       </div>
       <div className="grid gap-6">
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Security</CardTitle>
+            <CardDescription>
+              Manage your password and user accounts.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+              <div>
+                <form onSubmit={handlePasswordChange} className="space-y-4">
+                  <h3 className="font-medium">Change Password</h3>
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="current-password">Current Password</Label>
+                      <Input id="current-password" type="password" required />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="new-password">New Password</Label>
+                      <Input id="new-password" type="password" required />
+                    </div>
+                     <div className="grid gap-2">
+                      <Label htmlFor="confirm-password">Confirm Password</Label>
+                      <Input id="confirm-password" type="password" required />
+                    </div>
+                  </div>
+                  <Button type="submit" variant="outline">Update Password</Button>
+                </form>
+              </div>
+              <Separator />
+              <div>
+                <h3 className="font-medium mb-4">Manage Users</h3>
+                <Card className="bg-muted/50">
+                  <CardHeader>
+                    <CardTitle className="text-base">Add New User</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={handleAddUser} className="flex flex-col md:flex-row gap-4 items-end">
+                       <div className="grid gap-2 flex-1 w-full">
+                          <Label htmlFor="new-username">Username</Label>
+                          <Input id="new-username" required />
+                        </div>
+                        <div className="grid gap-2 flex-1 w-full">
+                          <Label htmlFor="new-user-password">Password</Label>
+                          <Input id="new-user-password" type="password" required />
+                        </div>
+                        <Button type="submit">
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          Add User
+                        </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+
+                <div className="mt-4 rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Username</TableHead>
+                        <TableHead>Role</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {mockUsers.map((user) => (
+                        <TableRow key={user.id}>
+                          <TableCell className="font-medium">{user.username}</TableCell>
+                          <TableCell>{user.role}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+          </CardContent>
+        </Card>
+        
         <Card>
           <CardHeader>
             <CardTitle>Language</CardTitle>
