@@ -83,7 +83,20 @@ function AddInvoiceForm() {
   }, [searchParams]);
 
   const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    updateInvoiceDetails(e.target.value);
+    const newInvoiceNumber = e.target.value;
+    const parts = newInvoiceNumber.split('-');
+    if (parts.length === 2 && parts[0].toUpperCase() === 'INV' && !isNaN(parseInt(parts[1]))) {
+        const num = parseInt(parts[1]);
+        if (num > latestInvoiceNum + 1) {
+            toast({
+                variant: 'destructive',
+                title: 'Invalid Invoice Number',
+                description: `You cannot skip invoice numbers. The next available invoice number is INV-${(latestInvoiceNum + 1).toString().padStart(3, '0')}.`
+            });
+            return;
+        }
+    }
+    updateInvoiceDetails(newInvoiceNumber);
   };
   
   const handleInvoiceNumberKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
