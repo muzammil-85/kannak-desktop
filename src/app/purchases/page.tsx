@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { purchases as allPurchases, formatCurrency, parties } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
-import type { Purchase } from '@/types';
+import type { Purchase, Party } from '@/types';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -18,18 +18,36 @@ import { parse, isWithinInterval, startOfDay } from 'date-fns';
 
 export default function PurchasesPage() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [suppliers, setSuppliers] = useState<Party[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
-    // This timeout is to ensure we avoid hydration errors
-    setTimeout(() => {
-        setPurchases(allPurchases);
-    }, 0);
-  }, []);
+    async function fetchData() {
+      try {
+        const [purchasesRes, suppliersRes] = await Promise.all([
+            fetch('/api/v1/purchases'),
+            fetch('/api/v1/parties?type=supplier')
+        ]);
 
-  const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), []);
+        if (!purchasesRes.ok || !suppliersRes.ok) {
+            console.error("Failed to fetch data");
+            return;
+        }
+
+        const purchasesData = await purchasesRes.json();
+        const suppliersData = await suppliersRes.json();
+        
+        setPurchases(purchasesData.data);
+        setSuppliers(suppliersData.data);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    }
+    
+    fetchData();
+  }, []);
 
   const filteredPurchases = useMemo(() => {
     return purchases.filter(purchase => {

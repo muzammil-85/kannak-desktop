@@ -193,7 +193,7 @@ function AddPurchaseForm() {
     return purchaseItems.reduce((total, item) => total + (item.quantity * item.price), 0);
   };
 
-  const handleSavePurchase = () => {
+  const handleSavePurchase = async () => {
     if (!party) {
         toast({ variant: 'destructive', title: 'Please select a party.' });
         return;
@@ -203,8 +203,35 @@ function AddPurchaseForm() {
         return;
     }
     
-    toast({ title: 'Purchase Saved', description: 'Your new purchase has been created successfully.' });
-    router.push('/purchases');
+    const purchaseData = {
+        purchaseNumber,
+        supplierName: partyName,
+        date: purchaseDate ? format(purchaseDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
+        items: purchaseItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+        amount: calculateTotal() * 1.18,
+    };
+
+    try {
+        const response = await fetch('/api/v1/purchases/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(purchaseData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.errMsg || 'Failed to save purchase.');
+        }
+
+        toast({ title: 'Purchase Saved', description: 'Your new purchase has been created successfully.' });
+        router.push('/purchases');
+
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
   }
 
   return (
