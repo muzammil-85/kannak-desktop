@@ -29,6 +29,7 @@ function AddInvoiceForm() {
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestInvoiceNum, setLatestInvoiceNum] = useState(0);
   const [description, setDescription] = useState('');
+  const [roundOff, setRoundOff] = useState('');
 
   // Refs for focus management
   const invoiceNumberRef = useRef<HTMLInputElement>(null);
@@ -242,6 +243,12 @@ function AddInvoiceForm() {
     return invoiceItems.reduce((total, item) => total + (item.quantity * item.price), 0);
   };
 
+  const subTotal = calculateTotal();
+  const tax = subTotal * 0.18;
+  const total = subTotal + tax;
+  const roundOffValue = parseFloat(roundOff) || 0;
+  const grandTotal = total + roundOffValue;
+
   const handleSaveInvoice = async () => {
     if (!customer) {
         toast({ variant: 'destructive', title: 'Please select a customer.' });
@@ -258,7 +265,7 @@ function AddInvoiceForm() {
         customerName,
         date: invoiceDate ? format(invoiceDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
         items: invoiceItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
-        amount: calculateTotal() * 1.18,
+        amount: grandTotal,
         description,
     };
     
@@ -465,18 +472,33 @@ function AddInvoiceForm() {
         </div>
 
         <div className="flex justify-end">
-            <div className="w-full max-w-xs space-y-2">
+            <div className="w-full max-w-sm space-y-2">
                 <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span>{formatCurrency(calculateTotal())}</span>
+                    <span>{formatCurrency(subTotal)}</span>
                 </div>
                 <div className="flex justify-between">
                     <span>Tax (GST 18%)</span>
-                    <span>{formatCurrency(calculateTotal() * 0.18)}</span>
+                    <span>{formatCurrency(tax)}</span>
                 </div>
-                <div className="flex justify-between font-bold text-lg">
+                <div className="flex justify-between font-bold text-lg border-t pt-2">
                     <span>Total</span>
-                    <span>{formatCurrency(calculateTotal() * 1.18)}</span>
+                    <span>{formatCurrency(total)}</span>
+                </div>
+                 <div className="flex justify-between items-center">
+                    <Label htmlFor="round-off">Round Off</Label>
+                    <Input
+                        id="round-off"
+                        type="number"
+                        value={roundOff}
+                        onChange={(e) => setRoundOff(e.target.value)}
+                        className="h-8 w-24 text-right"
+                        placeholder="0.00"
+                    />
+                </div>
+                <div className="flex justify-between font-bold text-lg border-t pt-2">
+                    <span>Grand Total</span>
+                    <span>{formatCurrency(grandTotal)}</span>
                 </div>
             </div>
         </div>
