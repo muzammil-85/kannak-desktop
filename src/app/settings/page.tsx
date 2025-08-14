@@ -15,8 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 // Mock user data for display purposes
 const mockUsers = [
-  { id: '1', username: 'admin', role: 'Admin' },
-  { id: '2', username: 'employee1', role: 'Employee' },
+  { id: '1', username: 'admin', role: 'Admin', password: 'admin' },
+  { id: '2', username: 'employee1', role: 'Employee', password: 'employee1' },
 ];
 
 export default function SettingsPage() {
@@ -115,6 +115,7 @@ export default function SettingsPage() {
                       <TableRow>
                         <TableHead>Username</TableHead>
                         <TableHead>Role</TableHead>
+                        <TableHead>Password</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -122,11 +123,15 @@ export default function SettingsPage() {
                         <TableRow key={user.id}>
                           <TableCell className="font-medium">{user.username}</TableCell>
                           <TableCell>{user.role}</TableCell>
+                          <TableCell>{user.password}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
                 </div>
+                 <CardDescription className="mt-2 text-xs text-destructive">
+                    Note: Displaying passwords is a security risk. This is for demonstration purposes only.
+                  </CardDescription>
               </div>
           </CardContent>
         </Card>
