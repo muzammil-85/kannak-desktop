@@ -11,6 +11,7 @@ Request Body:
     "date": "30/07/2024",
     "amount": 5500,
     "status": "Unpaid",
+    "description": "Optional notes about the invoice.",
     "items": [
         { "itemId": "1", "quantity": 10, "price": 450 },
         { "itemId": "5", "quantity": 2, "price": 500 }
@@ -28,6 +29,7 @@ Response:
         "date": "30/07/2024",
         "amount": 5500,
         "status": "Unpaid",
+        "description": "Optional notes about the invoice.",
         "items": [
             { "itemId": "1", "quantity": 10, "price": 450 },
             { "itemId": "5", "quantity": 2, "price": 500 }
