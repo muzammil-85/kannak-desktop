@@ -9,38 +9,38 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 97%;
-    --foreground: 200 15% 34%;
+    --background: 240 8% 97%;
+    --foreground: 200 15% 29%;
     --card: 0 0% 100%;
-    --card-foreground: 200 15% 34%;
+    --card-foreground: 200 15% 29%;
     --popover: 0 0% 100%;
-    --popover-foreground: 200 15% 34%;
-    --primary: 16 100% 66%;
+    --popover-foreground: 200 15% 29%;
+    --primary: 16 100% 63%;
     --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 96.1%;
     --secondary-foreground: 0 0% 9%;
     --muted: 0 0% 96.1%;
     --muted-foreground: 0 0% 45.1%;
-    --accent: 51 100% 50%;
-    --accent-foreground: 200 15% 34%;
+    --accent: 48 100% 45%;
+    --accent-foreground: 200 15% 29%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 200 15% 80%;
     --input: 200 15% 80%;
-    --ring: 16 100% 66%;
+    --ring: 16 100% 63%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --sidebar-background: 174 100% 24%;
+    --sidebar-background: 174 100% 29%;
     --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 16 100% 66%;
+    --sidebar-primary: 16 100% 63%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 174 100% 30%;
+    --sidebar-accent: 174 100% 35%;
     --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 174 100% 34%;
-    --sidebar-ring: 16 100% 66%;
+    --sidebar-border: 174 100% 39%;
+    --sidebar-ring: 16 100% 63%;
   }
 }
 
