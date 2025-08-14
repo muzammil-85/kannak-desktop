@@ -212,7 +212,7 @@ function AddInvoiceForm() {
     };
     
     try {
-        const response = await fetch('/api/v1/invoices', {
+        const response = await fetch('/api/v1/invoices/create', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

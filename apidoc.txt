@@ -1,4 +1,4 @@
-POST /api/v1/invoices
+POST /api/v1/invoices/create
 Description: Creates a new sales invoice.
 Authorization: Bearer {access_token}
 Content-Type: application/json
