@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { lowStockItems, formatCurrency, invoices, purchases, expenses } from "@/lib/data";
-import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, BookOpen } from "lucide-react";
+import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useMemo, useState, useEffect } from "react";
@@ -16,7 +16,7 @@ const quickActions = [
   { label: "Create Invoice", icon: PlusCircle, href: "/invoices/add" },
   { label: "Add Expense", icon: MinusCircle, href: "/expenses" },
   { label: "Add Purchase", icon: ShoppingCart, href: "/purchases/add"},
-  { label: "Daybook", icon: BookOpen, href: "/reports?type=Daybook" },
+  { label: "Payments", icon: ArrowLeftRight, href: "/payments" },
 ];
 
 const summaryStats = [
