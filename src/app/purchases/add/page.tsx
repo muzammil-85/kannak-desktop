@@ -208,7 +208,7 @@ function AddPurchaseForm() {
         supplierName: partyName,
         date: purchaseDate ? format(purchaseDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
         items: purchaseItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
-        amount: calculateTotal() * 1.18,
+        amount: calculateTotal(),
     };
 
     try {
@@ -362,17 +362,9 @@ function AddPurchaseForm() {
 
         <div className="flex justify-end">
             <div className="w-full max-w-xs space-y-2">
-                <div className="flex justify-between">
-                    <span>Subtotal</span>
-                    <span>{formatCurrency(calculateTotal())}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span>Tax (GST 18%)</span>
-                    <span>{formatCurrency(calculateTotal() * 0.18)}</span>
-                </div>
                 <div className="flex justify-between font-bold text-lg">
                     <span>Total</span>
-                    <span>{formatCurrency(calculateTotal() * 1.18)}</span>
+                    <span>{formatCurrency(calculateTotal())}</span>
                 </div>
             </div>
         </div>

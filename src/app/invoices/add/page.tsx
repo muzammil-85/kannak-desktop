@@ -40,8 +40,7 @@ function AddInvoiceForm() {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
   const subTotal = invoiceItems.reduce((total, item) => total + (item.quantity * item.price), 0);
-  const tax = subTotal * 0.18;
-  const total = subTotal + tax;
+  const total = subTotal;
   
   useEffect(() => {
     const newGrandTotal = total + roundOff;
@@ -488,10 +487,6 @@ function AddInvoiceForm() {
             <div className="flex justify-between">
               <span>Subtotal</span>
               <span>{formatCurrency(subTotal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Tax (GST 18%)</span>
-              <span>{formatCurrency(tax)}</span>
             </div>
             <div className="flex justify-between font-semibold text-lg border-t pt-2">
               <span>Total</span>
