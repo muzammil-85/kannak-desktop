@@ -21,7 +21,7 @@ export async function POST(request: Request) {
             id: (purchases.length + 1).toString(),
             ...body,
             status: body.status || 'Unpaid',
-            amount: body.items.reduce((acc: number, item: any) => acc + item.quantity * item.price, 0),
+            amount: body.items.reduce((acc: number, item: any) => acc + (item.quantity * item.price) + (item.sgst || 0) + (item.cgst || 0) + (item.igst || 0), 0),
             description: body.description || '',
         };
 

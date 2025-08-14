@@ -11,10 +11,20 @@ import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { parties, items, formatCurrency, purchases as existingPurchases } from '@/lib/data';
 import { PlusCircle, X, ArrowLeft } from 'lucide-react';
-import type { Item, Purchase } from '@/types';
+import type { Item, Purchase, PurchaseItem } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
+
+type PurchaseItemState = {
+    itemId: string;
+    name: string;
+    quantity: number;
+    price: number;
+    sgst: number;
+    cgst: number;
+    igst: number;
+}
 
 function AddPurchaseForm() {
   const router = useRouter();
@@ -25,7 +35,7 @@ function AddPurchaseForm() {
   const [partyName, setPartyName] = useState('');
   const [partySuggestions, setPartySuggestions] = useState<(typeof parties)>([]);
   const [purchaseDate, setPurchaseDate] = useState<Date | undefined>(new Date());
-  const [purchaseItems, setPurchaseItems] = useState<{ itemId: string; name: string; quantity: number; price: number }[]>([]);
+  const [purchaseItems, setPurchaseItems] = useState<PurchaseItemState[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestPurchaseNum, setLatestPurchaseNum] = useState(0);
   const [description, setDescription] = useState('');
@@ -52,6 +62,9 @@ function AddPurchaseForm() {
                 name: itemDetails?.name || '',
                 quantity: item.quantity,
                 price: item.price,
+                sgst: item.sgst || 0,
+                cgst: item.cgst || 0,
+                igst: item.igst || 0,
             };
         });
         setPurchaseItems(loadedItems);
@@ -135,7 +148,7 @@ function AddPurchaseForm() {
   };
 
   const handleAddItem = () => {
-    setPurchaseItems([...purchaseItems, { itemId: '', name: '', quantity: 1, price: 0 }]);
+    setPurchaseItems([...purchaseItems, { itemId: '', name: '', quantity: 1, price: 0, sgst: 0, cgst: 0, igst: 0 }]);
   };
 
   const handleItemFocus = (index: number) => {
@@ -167,6 +180,9 @@ function AddPurchaseForm() {
       itemId: selectedItem.id,
       name: selectedItem.name,
       price: selectedItem.price,
+      sgst: selectedItem.sgst || 0,
+      cgst: selectedItem.cgst || 0,
+      igst: selectedItem.igst || 0,
     };
     setPurchaseItems(newItems);
     const newItemSuggestions = { ...itemSuggestions };
@@ -174,17 +190,10 @@ function AddPurchaseForm() {
     setItemSuggestions(newItemSuggestions);
   };
   
-  const handleItemQuantityChange = (index: number, value: string) => {
+  const handleItemFieldChange = (index: number, field: keyof PurchaseItemState, value: string) => {
     const newItems = [...purchaseItems];
-    const quantity = parseInt(value, 10) || 0;
-    newItems[index].quantity = quantity >= 0 ? quantity : 0;
-    setPurchaseItems(newItems);
-  }
-
-  const handleItemPriceChange = (index: number, value: string) => {
-    const newItems = [...purchaseItems];
-    const price = parseFloat(value) || 0;
-    newItems[index].price = price >= 0 ? price : 0;
+    const numValue = parseFloat(value) || 0;
+    newItems[index] = { ...newItems[index], [field]: numValue >= 0 ? numValue : 0 };
     setPurchaseItems(newItems);
   };
 
@@ -194,7 +203,7 @@ function AddPurchaseForm() {
   };
 
   const calculateTotal = () => {
-    return purchaseItems.reduce((total, item) => total + (item.quantity * item.price), 0);
+    return purchaseItems.reduce((total, item) => total + (item.quantity * item.price) + item.sgst + item.cgst + item.igst, 0);
   };
 
   const handleSavePurchase = async () => {
@@ -211,7 +220,7 @@ function AddPurchaseForm() {
         purchaseNumber,
         supplierName: partyName,
         date: purchaseDate ? format(purchaseDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
-        items: purchaseItems.map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+        items: purchaseItems.map(({ itemId, quantity, price, sgst, cgst, igst }) => ({ itemId, quantity, price, sgst, cgst, igst })),
         amount: calculateTotal(),
         description,
     };
@@ -296,13 +305,16 @@ function AddPurchaseForm() {
                     Add Item
                 </Button>
             </div>
-          <div className="overflow-visible">
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Item</TableHead>
+                  <TableHead className="min-w-[200px]">Item</TableHead>
                   <TableHead className="w-[100px]">Qty</TableHead>
                   <TableHead className="w-[120px] text-right">Price</TableHead>
+                  <TableHead className="w-[120px] text-right">SGST</TableHead>
+                  <TableHead className="w-[120px] text-right">CGST</TableHead>
+                  <TableHead className="w-[120px] text-right">IGST</TableHead>
                   <TableHead className="w-[120px] text-right">Total</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
@@ -340,19 +352,46 @@ function AddPurchaseForm() {
                         type="number" 
                         min="0"
                         value={item.quantity} 
-                        onChange={(e) => handleItemQuantityChange(index, e.target.value)}
+                        onChange={(e) => handleItemFieldChange(index, 'quantity', e.target.value)}
                       />
                     </TableCell>
                     <TableCell>
                       <Input
                           type="number"
                           value={item.price}
-                          onChange={(e) => handleItemPriceChange(index, e.target.value)}
+                          onChange={(e) => handleItemFieldChange(index, 'price', e.target.value)}
                           className="text-right"
                           min="0"
                       />
                     </TableCell>
-                    <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
+                     <TableCell>
+                      <Input
+                          type="number"
+                          value={item.sgst}
+                          onChange={(e) => handleItemFieldChange(index, 'sgst', e.target.value)}
+                          className="text-right"
+                          min="0"
+                      />
+                    </TableCell>
+                     <TableCell>
+                      <Input
+                          type="number"
+                          value={item.cgst}
+                          onChange={(e) => handleItemFieldChange(index, 'cgst', e.target.value)}
+                          className="text-right"
+                          min="0"
+                      />
+                    </TableCell>
+                     <TableCell>
+                      <Input
+                          type="number"
+                          value={item.igst}
+                          onChange={(e) => handleItemFieldChange(index, 'igst', e.target.value)}
+                          className="text-right"
+                          min="0"
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency((item.quantity * item.price) + item.sgst + item.cgst + item.igst)}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
                           <X className="h-4 w-4" />

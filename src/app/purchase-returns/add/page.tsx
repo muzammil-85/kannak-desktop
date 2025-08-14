@@ -11,11 +11,13 @@ import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { items, formatCurrency, purchaseReturns as existingPurchaseReturns } from '@/lib/data';
 import { ArrowLeft } from 'lucide-react';
-import type { Item, Purchase, PurchaseReturn } from '@/types';
+import type { Item, Purchase, PurchaseReturn, PurchaseItem } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
+
+type ReturnedItemState = PurchaseItem & { name: string; maxQuantity: number };
 
 function AddPurchaseReturnForm() {
   const router = useRouter();
@@ -25,7 +27,7 @@ function AddPurchaseReturnForm() {
   const [returnNumber, setReturnNumber] = useState('');
   const [purchaseId, setPurchaseId] = useState<string>('');
   const [returnDate, setReturnDate] = useState<Date | undefined>(new Date());
-  const [returnedItems, setReturnedItems] = useState<{ itemId: string; name: string; quantity: number; price: number; maxQuantity: number }[]>([]);
+  const [returnedItems, setReturnedItems] = useState<ReturnedItemState[]>([]);
   const [description, setDescription] = useState('');
   
   useEffect(() => {
@@ -54,7 +56,7 @@ function AddPurchaseReturnForm() {
         const originalPurchase = purchases.find(pur => pur.purchaseNumber === existingReturn.purchaseNumber);
         if(originalPurchase) {
             setPurchaseId(originalPurchase.id);
-            handleInvoiceChange(originalPurchase.id, existingReturn.items.map(i => ({...i, name: items.find(item => item.id === i.itemId)?.name || ''})));
+            handleInvoiceChange(originalPurchase.id, existingReturn.items);
             setDescription(existingReturn.description || '');
         }
     } else {
@@ -67,11 +69,11 @@ function AddPurchaseReturnForm() {
     }
   }, [searchParams, purchases]);
 
-  const handleInvoiceChange = (selectedPurchaseId: string, prefilledItems:any[] = []) => {
+  const handleInvoiceChange = (selectedPurchaseId: string, prefilledItems:PurchaseItem[] = []) => {
     setPurchaseId(selectedPurchaseId);
     const purchase = purchases.find(pur => pur.id === selectedPurchaseId);
     if (purchase) {
-        const itemsWithMaxQty = purchase.items.map(item => {
+        const itemsWithMaxQty: ReturnedItemState[] = purchase.items.map(item => {
             const itemDetails = items.find(i => i.id === item.itemId);
             const returnedItem = prefilledItems.find(pi => pi.itemId === item.itemId);
             return {
@@ -79,7 +81,10 @@ function AddPurchaseReturnForm() {
                 name: itemDetails?.name || 'Unknown Item',
                 quantity: returnedItem ? returnedItem.quantity : 0, 
                 price: item.price,
-                maxQuantity: item.quantity
+                maxQuantity: item.quantity,
+                sgst: item.sgst || 0,
+                cgst: item.cgst || 0,
+                igst: item.igst || 0,
             };
         });
         setReturnedItems(itemsWithMaxQty);
@@ -98,7 +103,7 @@ function AddPurchaseReturnForm() {
   }
 
   const calculateTotal = () => {
-    return returnedItems.reduce((total, item) => total + (item.quantity * item.price), 0);
+    return returnedItems.reduce((total, item) => total + (item.quantity * (item.price + (item.sgst || 0) + (item.cgst || 0) + (item.igst || 0))), 0);
   };
 
   const handleSaveReturn = async () => {
@@ -119,7 +124,7 @@ function AddPurchaseReturnForm() {
         supplierName: selectedPurchase.supplierName,
         date: returnDate ? format(returnDate, 'dd/MM/yyyy') : '',
         amount: calculateTotal(),
-        items: returnedItems.filter(item => item.quantity > 0).map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+        items: returnedItems.filter(item => item.quantity > 0).map(({ itemId, quantity, price, sgst, cgst, igst }) => ({ itemId, quantity, price, sgst, cgst, igst })),
         description,
     };
 
@@ -163,7 +168,7 @@ function AddPurchaseReturnForm() {
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="purchase-select">Select Purchase to Return</Label>
-                 <Select value={purchaseId} onValueChange={handleInvoiceChange}>
+                 <Select value={purchaseId} onValueChange={(value) => handleInvoiceChange(value)}>
                     <SelectTrigger id="purchase-select">
                         <SelectValue placeholder="Select a purchase" />
                     </SelectTrigger>
@@ -192,13 +197,16 @@ function AddPurchaseReturnForm() {
         {returnedItems.length > 0 && (
             <div>
                 <h3 className="font-semibold mb-2">Items to Return</h3>
-                <div className="overflow-visible">
+                <div className="overflow-x-auto">
                 <Table>
                 <TableHeader>
                     <TableRow>
                     <TableHead>Item</TableHead>
                     <TableHead className="w-[150px]">Return Qty</TableHead>
                     <TableHead className="w-[120px] text-right">Price</TableHead>
+                    <TableHead className="w-[120px] text-right">SGST</TableHead>
+                    <TableHead className="w-[120px] text-right">CGST</TableHead>
+                    <TableHead className="w-[120px] text-right">IGST</TableHead>
                     <TableHead className="w-[120px] text-right">Total</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -217,7 +225,10 @@ function AddPurchaseReturnForm() {
                         />
                         </TableCell>
                         <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.quantity * item.price)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(item.sgst || 0)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(item.cgst || 0)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(item.igst || 0)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(item.quantity * (item.price + (item.sgst||0) + (item.cgst||0) + (item.igst||0)))}</TableCell>
                     </TableRow>
                     ))}
                 </TableBody>

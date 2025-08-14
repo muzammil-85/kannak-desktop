@@ -62,6 +62,9 @@ export type PurchaseItem = {
   itemId: string;
   quantity: number;
   price: number;
+  sgst?: number;
+  cgst?: number;
+  igst?: number;
 };
 
 export type Purchase = {

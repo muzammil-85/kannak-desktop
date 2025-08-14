@@ -200,7 +200,7 @@ Request Body:
     "status": "Unpaid",
     "description": "Optional notes about the purchase.",
     "items": [
-        { "itemId": "2", "quantity": 100, "price": 65 }
+        { "itemId": "2", "quantity": 100, "price": 65, "sgst": 0, "cgst": 0, "igst": 0 }
     ]
 }
 Response:
@@ -216,7 +216,7 @@ Response:
         "status": "Unpaid",
         "description": "Optional notes about the purchase.",
         "items": [
-            { "itemId": "2", "quantity": 100, "price": 65 }
+            { "itemId": "2", "quantity": 100, "price": 65, "sgst": 0, "cgst": 0, "igst": 0 }
         ]
     },
     "errMsg": ""
