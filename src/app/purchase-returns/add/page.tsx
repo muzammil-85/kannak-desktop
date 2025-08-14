@@ -9,31 +9,50 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { parties, items, purchases, formatCurrency, purchaseReturns as existingPurchaseReturns } from '@/lib/data';
-import { PlusCircle, X, ArrowLeft } from 'lucide-react';
-import type { Item, Purchase } from '@/types';
+import { items, formatCurrency, purchaseReturns as existingPurchaseReturns } from '@/lib/data';
+import { ArrowLeft } from 'lucide-react';
+import type { Item, Purchase, PurchaseReturn } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { format } from 'date-fns';
 
 function AddPurchaseReturnForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [returnNumber, setReturnNumber] = useState('');
   const [purchaseId, setPurchaseId] = useState<string>('');
   const [returnDate, setReturnDate] = useState<Date | undefined>(new Date());
   const [returnedItems, setReturnedItems] = useState<{ itemId: string; name: string; quantity: number; price: number; maxQuantity: number }[]>([]);
   
   useEffect(() => {
+    async function fetchPurchases() {
+        try {
+            const res = await fetch('/api/v1/purchases');
+            if (!res.ok) {
+                throw new Error('Failed to fetch purchases');
+            }
+            const data = await res.json();
+            setPurchases(data.data);
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch purchases.' });
+        }
+    }
+    fetchPurchases();
+  }, [toast]);
+
+  useEffect(() => {
     const returnNumberParam = searchParams.get('returnNumber');
     const existingReturn = existingPurchaseReturns.find(pr => pr.returnNumber === returnNumberParam);
     
-    if(existingReturn) {
+    if(existingReturn && purchases.length > 0) {
         setReturnNumber(existingReturn.returnNumber);
         const originalPurchase = purchases.find(pur => pur.purchaseNumber === existingReturn.purchaseNumber);
         if(originalPurchase) {
             setPurchaseId(originalPurchase.id);
-            handlePurchaseChange(originalPurchase.id, existingReturn.items.map(i => ({...i, name: items.find(item => item.id === i.itemId)?.name || ''})));
+            handleInvoiceChange(originalPurchase.id, existingReturn.items.map(i => ({...i, name: items.find(item => item.id === i.itemId)?.name || ''})));
         }
     } else {
         const latest = existingPurchaseReturns.reduce((latest, sr) => {
@@ -43,9 +62,9 @@ function AddPurchaseReturnForm() {
         const nextReturnNumber = `PR-${(latest + 1).toString().padStart(3, '0')}`;
         setReturnNumber(nextReturnNumber);
     }
-  }, [searchParams]);
+  }, [searchParams, purchases]);
 
-  const handlePurchaseChange = (selectedPurchaseId: string, prefilledItems:any[] = []) => {
+  const handleInvoiceChange = (selectedPurchaseId: string, prefilledItems:any[] = []) => {
     setPurchaseId(selectedPurchaseId);
     const purchase = purchases.find(pur => pur.id === selectedPurchaseId);
     if (purchase) {
@@ -79,7 +98,7 @@ function AddPurchaseReturnForm() {
     return returnedItems.reduce((total, item) => total + (item.quantity * item.price), 0);
   };
 
-  const handleSaveReturn = () => {
+  const handleSaveReturn = async () => {
     const selectedPurchase = purchases.find(pur => pur.id === purchaseId);
     if (!selectedPurchase) {
         toast({ variant: 'destructive', title: 'Please select a purchase.' });
@@ -90,9 +109,34 @@ function AddPurchaseReturnForm() {
         return;
     }
     
-    // Logic to save the purchase return would go here.
-    toast({ title: 'Purchase Return Saved', description: 'Your new purchase return has been created successfully.' });
-    router.push('/purchase-returns');
+    const returnData = {
+        returnNumber,
+        purchaseNumber: selectedPurchase.purchaseNumber,
+        supplierId: selectedPurchase.id, // Assuming purchase object has supplierId
+        supplierName: selectedPurchase.supplierName,
+        date: returnDate ? format(returnDate, 'dd/MM/yyyy') : '',
+        amount: calculateTotal(),
+        items: returnedItems.filter(item => item.quantity > 0).map(({ itemId, quantity, price }) => ({ itemId, quantity, price })),
+    };
+
+    try {
+        const response = await fetch('/api/v1/purchase-returns/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(returnData)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.errMsg || 'Failed to save purchase return.');
+        }
+        
+        toast({ title: 'Purchase Return Saved', description: 'Your new purchase return has been created successfully.' });
+        router.push('/purchase-returns');
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
   }
   
   const selectedPurchaseDetails = purchases.find(pur => pur.id === purchaseId);
@@ -115,7 +159,7 @@ function AddPurchaseReturnForm() {
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="purchase-select">Select Purchase to Return</Label>
-                 <Select value={purchaseId} onValueChange={handlePurchaseChange}>
+                 <Select value={purchaseId} onValueChange={handleInvoiceChange}>
                     <SelectTrigger id="purchase-select">
                         <SelectValue placeholder="Select a purchase" />
                     </SelectTrigger>

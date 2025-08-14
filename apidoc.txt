@@ -212,3 +212,67 @@ Response:
     ],
     "errMsg": ""
 }
+
+POST /api/v1/purchase-returns/create
+Description: Creates a new purchase return.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{
+    "returnNumber": "PR-002",
+    "purchaseNumber": "PUR-002",
+    "supplierId": "4",
+    "supplierName": "Global Paints Inc.",
+    "date": "01/08/2024",
+    "amount": 1500,
+    "items": [
+        { "itemId": "6", "quantity": 1, "price": 1500 }
+    ]
+}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 201,
+    "data": {
+        "id": "2",
+        "returnNumber": "PR-002",
+        "purchaseNumber": "PUR-002",
+        "supplierId": "4",
+        "supplierName": "Global Paints Inc.",
+        "date": "01/08/2024",
+        "amount": 1500,
+        "status": "Pending",
+        "items": [
+            { "itemId": "6", "quantity": 1, "price": 1500 }
+        ]
+    },
+    "errMsg": ""
+}
+
+GET /api/v1/purchase-returns
+Description: Fetches a list of purchase returns.
+Authorization: Bearer {access_token}
+Content-Type: application/json
+Request Body:
+{}
+Response:
+{
+    "apiStatus": true,
+    "apiStatusCode": 200,
+    "data": [
+        {
+            "id": "1",
+            "returnNumber": "PR-001",
+            "purchaseNumber": "PUR-001",
+            "supplierId": "2",
+            "supplierName": "Sree Ram Steels",
+            "date": "29/07/2024",
+            "amount": 650,
+            "status": "Returned",
+            "items": [
+                { "itemId": "2", "quantity": 10, "price": 65 }
+            ]
+        }
+    ],
+    "errMsg": ""
+}

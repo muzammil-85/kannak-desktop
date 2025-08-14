@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { purchaseReturns as allPurchaseReturns, formatCurrency, parties } from '@/lib/data';
+import { formatCurrency, parties } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
-import type { PurchaseReturn } from '@/types';
+import type { PurchaseReturn, Party } from '@/types';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -19,19 +19,37 @@ import { parse, isWithinInterval, startOfDay } from 'date-fns';
 
 export default function PurchaseReturnsPage() {
   const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>([]);
+  const [suppliers, setSuppliers] = useState<Party[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
-    // This timeout is to ensure we avoid hydration errors
-    setTimeout(() => {
-        setPurchaseReturns(allPurchaseReturns);
-    }, 0);
+    async function fetchData() {
+      try {
+        const [returnsRes, suppliersRes] = await Promise.all([
+            fetch('/api/v1/purchase-returns'),
+            fetch('/api/v1/parties?type=supplier')
+        ]);
+        
+        if (!returnsRes.ok || !suppliersRes.ok) {
+            console.error("Failed to fetch data");
+            return;
+        }
+
+        const returnsData = await returnsRes.json();
+        const suppliersData = await suppliersRes.json();
+        
+        setPurchaseReturns(returnsData.data);
+        setSuppliers(suppliersData.data);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    }
+    
+    fetchData();
   }, []);
 
-  const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), []);
-  
   const filteredPurchaseReturns = useMemo(() => {
     return purchaseReturns.filter(preturn => {
       // Date filter
