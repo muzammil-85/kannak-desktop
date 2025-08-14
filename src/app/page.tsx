@@ -41,10 +41,10 @@ export default function DashboardPage() {
     const totalProfit = totalSales - totalPurchases - totalExpenses;
 
     return [
-      { title: "Today's Sales", value: formatCurrency(1250.50), icon: TrendingUp, color: "text-green-500" },
-      { title: "Today's Purchases", value: formatCurrency(600), icon: TrendingDown, color: "text-red-500" },
+      { title: "Total Sales", value: formatCurrency(totalSales), icon: TrendingUp, color: "text-green-500" },
       { title: "Total Profit", value: formatCurrency(totalProfit), icon: BarChartHorizontal, color: totalProfit >= 0 ? "text-green-500" : "text-red-500" },
-      { title: "Expenses", value: formatCurrency(420), icon: ShoppingCart, color: "text-orange-500" },
+      { title: "Total Purchases", value: formatCurrency(totalPurchases), icon: TrendingDown, color: "text-red-500" },
+      { title: "Total Expenses", value: formatCurrency(totalExpenses), icon: ShoppingCart, color: "text-orange-500" },
     ];
   }, []);
 
