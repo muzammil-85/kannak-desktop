@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { LoginDialog } from '@/components/login-dialog';
 import { AuthContext, AuthProvider } from '@/context/auth-context';
 import { LanguageProvider, useLanguage } from '@/context/language-context';
+import { SettingsProvider } from '@/context/settings-context';
 
 function useAuth() {
   const context = React.useContext(AuthContext);
@@ -87,13 +88,15 @@ export default function RootLayout({
 
       </head>
       <body className="font-body antialiased">
-        <LanguageProvider>
-          <AuthProvider>
-              <AuthConsumer>
-                  {children}
-              </AuthConsumer>
-          </AuthProvider>
-        </LanguageProvider>
+        <SettingsProvider>
+          <LanguageProvider>
+            <AuthProvider>
+                <AuthConsumer>
+                    {children}
+                </AuthConsumer>
+            </AuthProvider>
+          </LanguageProvider>
+        </SettingsProvider>
         <Toaster />
       </body>
     </html>

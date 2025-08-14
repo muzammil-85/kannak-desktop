@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
+import { useSettings } from '@/context/settings-context';
 
 type ReturnedItemState = PurchaseItem & { name: string; maxQuantity: number };
 
@@ -23,6 +24,7 @@ function AddPurchaseReturnForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { isTaxEnabled } = useSettings();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [returnNumber, setReturnNumber] = useState('');
   const [purchaseId, setPurchaseId] = useState<string>('');
@@ -103,7 +105,7 @@ function AddPurchaseReturnForm() {
   }
 
   const calculateTotal = () => {
-    return returnedItems.reduce((total, item) => total + (item.quantity * (item.price + (item.sgst || 0) + (item.cgst || 0) + (item.igst || 0))), 0);
+    return returnedItems.reduce((total, item) => total + (item.quantity * (item.price + (isTaxEnabled ? ((item.sgst || 0) + (item.cgst || 0) + (item.igst || 0)) : 0))), 0);
   };
 
   const handleSaveReturn = async () => {
@@ -204,9 +206,11 @@ function AddPurchaseReturnForm() {
                     <TableHead>Item</TableHead>
                     <TableHead className="w-[150px]">Return Qty</TableHead>
                     <TableHead className="w-[120px] text-right">Price</TableHead>
-                    <TableHead className="w-[120px] text-right">SGST</TableHead>
-                    <TableHead className="w-[120px] text-right">CGST</TableHead>
-                    <TableHead className="w-[120px] text-right">IGST</TableHead>
+                    {isTaxEnabled && <>
+                      <TableHead className="w-[120px] text-right">SGST</TableHead>
+                      <TableHead className="w-[120px] text-right">CGST</TableHead>
+                      <TableHead className="w-[120px] text-right">IGST</TableHead>
+                    </>}
                     <TableHead className="w-[120px] text-right">Total</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -225,10 +229,12 @@ function AddPurchaseReturnForm() {
                         />
                         </TableCell>
                         <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.sgst || 0)}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.cgst || 0)}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.igst || 0)}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.quantity * (item.price + (item.sgst||0) + (item.cgst||0) + (item.igst||0)))}</TableCell>
+                        {isTaxEnabled && <>
+                          <TableCell className="text-right">{formatCurrency(item.sgst || 0)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(item.cgst || 0)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(item.igst || 0)}</TableCell>
+                        </>}
+                        <TableCell className="text-right">{formatCurrency(item.quantity * (item.price + (isTaxEnabled ? ((item.sgst||0) + (item.cgst||0) + (item.igst||0)) : 0)))}</TableCell>
                     </TableRow>
                     ))}
                 </TableBody>

@@ -14,6 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/context/auth-context';
 import { useLanguage } from '@/context/language-context';
+import { Switch } from '@/components/ui/switch';
+import { useSettings } from '@/context/settings-context';
 
 // Mock user data for display purposes
 const mockUsers = [
@@ -26,6 +28,7 @@ export default function SettingsPage() {
   const [visiblePasswords, setVisiblePasswords] = React.useState<Set<string>>(new Set());
   const { user } = useAuth();
   const { language, setLanguage } = useLanguage();
+  const { isTaxEnabled, setIsTaxEnabled } = useSettings();
 
   const togglePasswordVisibility = (userId: string) => {
     setVisiblePasswords(prev => {
@@ -164,6 +167,34 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
         
+        {user?.username === 'admin' && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Tax &amp; GST</CardTitle>
+              <CardDescription>
+                Manage tax settings for the application.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="space-y-0.5">
+                  <Label htmlFor="tax-switch" className="text-base">
+                    Enable Tax Calculation
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Enable or disable SGST, CGST, and IGST fields across the app.
+                  </p>
+                </div>
+                <Switch
+                  id="tax-switch"
+                  checked={isTaxEnabled}
+                  onCheckedChange={setIsTaxEnabled}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle>Language</CardTitle>

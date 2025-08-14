@@ -10,10 +10,12 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
+import { useSettings } from '@/context/settings-context';
 
 export default function AddItemPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { isTaxEnabled } = useSettings();
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
   const [price, setPrice] = useState('');
@@ -169,20 +171,22 @@ export default function AddItemPage() {
                 <Input id="low-stock-alert" type="number" value={lowStockAlert} onChange={(e) => setLowStockAlert(e.target.value)} placeholder="e.g., 10" min="0" />
             </div>
         </div>
-        <div className="grid md:grid-cols-3 gap-4">
-            <div className="grid gap-2">
-                <Label htmlFor="sgst">SGST (%)</Label>
-                <Input id="sgst" type="number" value={sgst} onChange={(e) => setSgst(e.target.value)} placeholder="e.g., 9" min="0" />
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="cgst">CGST (%)</Label>
-                <Input id="cgst" type="number" value={cgst} onChange={(e) => setCgst(e.target.value)} placeholder="e.g., 9" min="0" />
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="igst">IGST (%)</Label>
-                <Input id="igst" type="number" value={igst} onChange={(e) => setIgst(e.target.value)} placeholder="e.g., 18" min="0" />
-            </div>
-        </div>
+        {isTaxEnabled && (
+          <div className="grid md:grid-cols-3 gap-4">
+              <div className="grid gap-2">
+                  <Label htmlFor="sgst">SGST (%)</Label>
+                  <Input id="sgst" type="number" value={sgst} onChange={(e) => setSgst(e.target.value)} placeholder="e.g., 9" min="0" />
+              </div>
+              <div className="grid gap-2">
+                  <Label htmlFor="cgst">CGST (%)</Label>
+                  <Input id="cgst" type="number" value={cgst} onChange={(e) => setCgst(e.target.value)} placeholder="e.g., 9" min="0" />
+              </div>
+              <div className="grid gap-2">
+                  <Label htmlFor="igst">IGST (%)</Label>
+                  <Input id="igst" type="number" value={igst} onChange={(e) => setIgst(e.target.value)} placeholder="e.g., 18" min="0" />
+              </div>
+          </div>
+        )}
         <div className="grid gap-2">
           <Label htmlFor="description">Description (Optional)</Label>
           <Textarea

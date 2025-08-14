@@ -15,6 +15,7 @@ import type { Item, Invoice, InvoiceItem } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
+import { useSettings } from '@/context/settings-context';
 
 type InvoiceItemState = {
     itemId: string;
@@ -31,6 +32,7 @@ function AddInvoiceForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { isTaxEnabled } = useSettings();
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [customer, setCustomer] = useState('');
   const [customerName, setCustomerName] = useState('');
@@ -51,7 +53,7 @@ function AddInvoiceForm() {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
   const subTotal = invoiceItems.reduce((total, item) => {
-    const itemTotal = (item.quantity * item.price) - item.discount + item.sgst + item.cgst + item.igst;
+    const itemTotal = (item.quantity * item.price) - item.discount + (isTaxEnabled ? (item.sgst + item.cgst + item.igst) : 0);
     return total + itemTotal;
   }, 0);
 
@@ -397,9 +399,11 @@ function AddInvoiceForm() {
                   <TableHead className="w-[100px]">Qty</TableHead>
                   <TableHead className="w-[120px] text-right">Price</TableHead>
                   <TableHead className="w-[120px] text-right">Discount</TableHead>
-                  <TableHead className="w-[120px] text-right">SGST</TableHead>
-                  <TableHead className="w-[120px] text-right">CGST</TableHead>
-                  <TableHead className="w-[120px] text-right">IGST</TableHead>
+                  {isTaxEnabled && <>
+                    <TableHead className="w-[120px] text-right">SGST</TableHead>
+                    <TableHead className="w-[120px] text-right">CGST</TableHead>
+                    <TableHead className="w-[120px] text-right">IGST</TableHead>
+                  </>}
                   <TableHead className="w-[120px] text-right">Total</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
@@ -467,7 +471,8 @@ function AddInvoiceForm() {
                           min="0"
                       />
                     </TableCell>
-                     <TableCell>
+                    {isTaxEnabled && <>
+                      <TableCell>
                       <Input
                           type="number"
                           value={item.sgst}
@@ -494,7 +499,8 @@ function AddInvoiceForm() {
                           min="0"
                       />
                     </TableCell>
-                    <TableCell className="text-right">{formatCurrency((item.quantity * item.price) - item.discount + item.sgst + item.cgst + item.igst)}</TableCell>
+                    </>}
+                    <TableCell className="text-right">{formatCurrency((item.quantity * item.price) - item.discount + (isTaxEnabled ? (item.sgst + item.cgst + item.igst) : 0))}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
                           <X className="h-4 w-4" />
