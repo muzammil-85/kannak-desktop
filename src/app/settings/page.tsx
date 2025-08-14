@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { ChevronRight, PlusCircle } from 'lucide-react';
+import { ChevronRight, PlusCircle, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,19 @@ const mockUsers = [
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const [visiblePasswords, setVisiblePasswords] = React.useState<Set<string>>(new Set());
+
+  const togglePasswordVisibility = (userId: string) => {
+    setVisiblePasswords(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(userId)) {
+        newSet.delete(userId);
+      } else {
+        newSet.add(userId);
+      }
+      return newSet;
+    });
+  };
 
   const handlePasswordChange = (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,7 +136,14 @@ export default function SettingsPage() {
                         <TableRow key={user.id}>
                           <TableCell className="font-medium">{user.username}</TableCell>
                           <TableCell>{user.role}</TableCell>
-                          <TableCell>{user.password}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                               <span>{visiblePasswords.has(user.id) ? user.password : '••••••••'}</span>
+                               <Button variant="ghost" size="icon" className="h-auto w-auto p-1" onClick={() => togglePasswordVisibility(user.id)}>
+                                 {visiblePasswords.has(user.id) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                               </Button>
+                            </div>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
