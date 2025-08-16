@@ -1,6 +1,8 @@
 
-import type { Item, Party, Invoice, Purchase, Expense, Payment, Notification, SalesReturn, PurchaseReturn, ActivityLog } from '@/types';
-import { subDays, format } from 'date-fns';
+import type { Notification, ActivityLog } from '@/types';
+import { subDays } from 'date-fns';
+import { formatDate } from '@/lib/utils';
+
 
 export const formatCurrency = (amount: number) => {
   const formattedAmount = new Intl.NumberFormat('en-IN', {
@@ -11,17 +13,10 @@ export const formatCurrency = (amount: number) => {
   return `₹${formattedAmount}`;
 };
 
-export const formatDate = (date: Date | string) => {
-  if (typeof date === 'string') {
-    return date;
-  }
-  return format(date, 'dd/MM/yyyy');
-};
-
 const baseDate = new Date();
 
 
-export const lowStockItems: Item[] = [];
+export const lowStockItems = [];
 
 export const notifications: Notification[] = [
     { id: '1', message: 'Invoice INV-002 is overdue.', read: false, date: baseDate },

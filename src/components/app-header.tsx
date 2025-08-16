@@ -24,7 +24,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { notifications, formatDate } from '@/lib/data';
+import { notifications } from '@/lib/data';
+import { formatDate } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { useLanguage } from '@/context/language-context';
 import { translations, TranslationKey } from '@/lib/translations';

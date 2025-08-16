@@ -5,6 +5,7 @@ import { getFirestore } from "firebase/firestore";
 import { getPerformance } from "firebase/performance";
 
 // Your web app's Firebase configuration
+ 
 
 const firebaseConfig = {
   apiKey: "AIzaSyAVpV2JZGRuZA-EY8P0VXU81qIoGxvuGjI",
