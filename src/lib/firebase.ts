@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAnalytics, isSupported } from "firebase/analytics";
 import { getFirestore } from 'firebase/firestore';
 import { getPerformance } from "firebase/performance";
 
@@ -17,9 +17,17 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 // Initialize services
-const analytics = getAnalytics(app);
-const performance = getPerformance(app);
 export const db = getFirestore(app);
+
+// Conditionally initialize client-side services
+if (typeof window !== 'undefined') {
+    isSupported().then(supported => {
+        if (supported) {
+            getAnalytics(app);
+            getPerformance(app);
+        }
+    });
+}
