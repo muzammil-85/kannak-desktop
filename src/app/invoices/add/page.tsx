@@ -53,11 +53,16 @@ function AddInvoiceForm() {
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
   const subTotal = invoiceItems.reduce((total, item) => {
-    const itemTotal = (item.quantity * item.price) - item.discount + (isTaxEnabled ? (item.sgst + item.cgst + item.igst) : 0);
+    const itemTotal = (item.quantity * item.price) - item.discount;
     return total + itemTotal;
   }, 0);
+  
+  const taxTotal = isTaxEnabled ? invoiceItems.reduce((total, item) => {
+      const itemTax = item.quantity * (item.sgst + item.cgst + item.igst);
+      return total + itemTax;
+  }, 0) : 0;
 
-  const total = subTotal;
+  const total = subTotal + taxTotal;
   
   useEffect(() => {
     const newGrandTotal = total + roundOff;
@@ -500,7 +505,7 @@ function AddInvoiceForm() {
                       />
                     </TableCell>
                     </>}
-                    <TableCell className="text-right">{formatCurrency((item.quantity * item.price) - item.discount + (isTaxEnabled ? (item.sgst + item.cgst + item.igst) : 0))}</TableCell>
+                    <TableCell className="text-right">{formatCurrency((item.quantity * item.price) - item.discount + (isTaxEnabled ? item.quantity * (item.sgst + item.cgst + item.igst) : 0))}</TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>
                           <X className="h-4 w-4" />
@@ -530,6 +535,10 @@ function AddInvoiceForm() {
               <span>Subtotal</span>
               <span>{formatCurrency(subTotal)}</span>
             </div>
+             {isTaxEnabled && <div className="flex justify-between">
+              <span>Tax</span>
+              <span>{formatCurrency(taxTotal)}</span>
+            </div>}
             <div className="flex justify-between font-semibold text-lg border-t pt-2">
               <span>Total</span>
               <span>{formatCurrency(total)}</span>

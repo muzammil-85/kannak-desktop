@@ -21,7 +21,8 @@ export async function POST(request: Request) {
             id: (invoices.length + 1).toString(),
             ...body,
             status: body.status || 'Unpaid',
-            amount: body.items.reduce((acc: number, item: any) => acc + item.quantity * item.price, 0),
+            // The amount is now sent from the frontend, so no need to calculate it here.
+            // amount: body.items.reduce((acc: number, item: any) => acc + item.quantity * item.price, 0),
             description: body.description || '',
         };
 
