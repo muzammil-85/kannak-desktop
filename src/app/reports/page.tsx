@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFoo
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { formatCurrency } from '@/lib/data';
-import { FileDown, BarChart2, TrendingUp, TrendingDown, DollarSign, ShoppingCart, Undo2, BookOpen } from 'lucide-react';
+import { FileDown, BarChart2, TrendingUp, TrendingDown, DollarSign, ShoppingCart, Undo2, BookOpen, Scale } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -252,11 +252,13 @@ function ReportsContent() {
   }, [payments, expenses, dateRange, cashbookPartyFilter, parties]);
 
   const cashbookSummary = useMemo(() => {
-    return cashbookTransactions.reduce((acc, tx) => {
+    const summary = cashbookTransactions.reduce((acc, tx) => {
         acc.cashIn += tx.cashIn;
         acc.cashOut += tx.cashOut;
         return acc;
     }, { cashIn: 0, cashOut: 0 });
+
+    return { ...summary, balance: summary.cashIn - summary.cashOut };
   }, [cashbookTransactions]);
 
 
@@ -717,7 +719,7 @@ function ReportsContent() {
                 </Table>
             </TabsContent>
             <TabsContent value="Cashbook" className="!mt-0 space-y-4">
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-6 md:grid-cols-3">
                     <Card>
                         <CardHeader className="pb-2 flex flex-row items-center justify-between">
                             <CardTitle className="text-sm font-medium">Total Cash In</CardTitle>
@@ -736,6 +738,17 @@ function ReportsContent() {
                             <div className="text-2xl font-bold">{formatCurrency(cashbookSummary.cashOut)}</div>
                         </CardContent>
                     </Card>
+                    <Card>
+                        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                            <CardTitle className="text-sm font-medium">Net Balance</CardTitle>
+                            <Scale className="h-5 w-5 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className={`text-2xl font-bold ${cashbookSummary.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                {formatCurrency(cashbookSummary.balance)}
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
                 <Table>
                     <TableHeader>
@@ -745,10 +758,13 @@ function ReportsContent() {
                             <TableHead>Description</TableHead>
                             <TableHead className="text-right">Cash In</TableHead>
                             <TableHead className="text-right">Cash Out</TableHead>
+                            <TableHead className="text-right">Balance</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {cashbookTransactions.length > 0 ? cashbookTransactions.map((tx) => (
+                        {cashbookTransactions.length > 0 ? cashbookTransactions.map((tx, index, arr) => {
+                            const balanceAfter = cashbookTransactions.slice(0, index + 1).reduce((acc, current) => acc + current.cashIn - current.cashOut, 0);
+                            return (
                             <TableRow key={tx.id}>
                                 <TableCell>{tx.date}</TableCell>
                                 <TableCell>{tx.partyName}</TableCell>
@@ -759,10 +775,13 @@ function ReportsContent() {
                                 <TableCell className="text-right text-red-600 font-medium">
                                     {tx.cashOut > 0 ? formatCurrency(tx.cashOut) : '-'}
                                 </TableCell>
+                                <TableCell className="text-right font-medium">
+                                    {formatCurrency(balanceAfter)}
+                                </TableCell>
                             </TableRow>
-                        )) : (
+                        )}) : (
                             <TableRow>
-                                <TableCell colSpan={5}>
+                                <TableCell colSpan={6}>
                                     <EmptyState message="No cash transactions found." />
                                 </TableCell>
                             </TableRow>
@@ -773,6 +792,9 @@ function ReportsContent() {
                             <TableCell colSpan={3} className="text-right font-bold">Total</TableCell>
                             <TableCell className="text-right font-bold text-green-600">{formatCurrency(cashbookSummary.cashIn)}</TableCell>
                             <TableCell className="text-right font-bold text-red-600">{formatCurrency(cashbookSummary.cashOut)}</TableCell>
+                            <TableCell className="text-right font-bold">
+                                {formatCurrency(cashbookSummary.balance)}
+                            </TableCell>
                         </TableRow>
                     </TableFooter>
                 </Table>
@@ -792,3 +814,5 @@ export default function ReportsPage() {
         </Suspense>
     )
 }
+
+    
