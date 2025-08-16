@@ -3,11 +3,12 @@ import type { Item, Party, Invoice, Purchase, Expense, Payment, Notification, Sa
 import { subDays, format } from 'date-fns';
 
 export const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    currencyDisplay: 'symbol',
+  const formattedAmount = new Intl.NumberFormat('en-IN', {
+    style: 'decimal',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
+  return `₹${formattedAmount}`;
 };
 
 export const formatDate = (date: Date | string) => {
