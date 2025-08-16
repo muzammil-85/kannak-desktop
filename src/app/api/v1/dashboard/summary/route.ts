@@ -6,27 +6,31 @@ import type { Invoice, Purchase, Expense, Payment, Item } from '@/types';
 import { formatCurrency } from '@/lib/data';
 import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
+async function getCollectionData(collectionName: string) {
+    try {
+        const snapshot = await getDocs(collection(db, collectionName));
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+        console.warn(`Warning: Could not fetch collection '${collectionName}'. It might not exist yet.`, error);
+        return []; // Return empty array if collection doesn't exist or another error occurs
+    }
+}
+
 export async function GET() {
   try {
     const [
-      invoicesSnapshot,
-      purchasesSnapshot,
-      expensesSnapshot,
-      paymentsSnapshot,
-      itemsSnapshot,
+      invoices,
+      purchases,
+      expenses,
+      payments,
+      items,
     ] = await Promise.all([
-      getDocs(collection(db, 'invoices')),
-      getDocs(collection(db, 'purchases')),
-      getDocs(collection(db, 'expenses')),
-      getDocs(collection(db, 'payments')),
-      getDocs(collection(db, 'items')),
+      getCollectionData('invoices') as Promise<Invoice[]>,
+      getCollectionData('purchases') as Promise<Purchase[]>,
+      getCollectionData('expenses') as Promise<Expense[]>,
+      getCollectionData('payments') as Promise<Payment[]>,
+      getCollectionData('items') as Promise<Item[]>,
     ]);
-
-    const invoices: Invoice[] = invoicesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Invoice));
-    const purchases: Purchase[] = purchasesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Purchase));
-    const expenses: Expense[] = expensesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
-    const payments: Payment[] = paymentsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment));
-    const items: Item[] = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
 
     // Summary Stats Calculation
     const now = new Date();
@@ -37,8 +41,13 @@ export async function GET() {
     
     const filterByDateRange = (items: any[], start: Date, end: Date) => {
         return items.filter(item => {
-            const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
-            return isWithinInterval(itemDate, { start, end });
+            if (!item.date || typeof item.date !== 'string') return false;
+            try {
+                const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
+                return isWithinInterval(itemDate, { start, end });
+            } catch (e) {
+                return false;
+            }
         })
     }
     
@@ -74,8 +83,15 @@ export async function GET() {
         ...purchases.map((p: Purchase) => ({ ...p, type: 'Purchase', party: p.supplierName })),
         ...expenses.map((e: Expense) => ({ ...e, type: 'Expense', party: e.description })),
     ];
+    
     const recentTransactions = combined
-      .sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime())
+      .sort((a, b) => {
+          try {
+              return parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()
+          } catch(e) {
+              return 0;
+          }
+      })
       .slice(0, 5);
 
     const dashboardData = {
