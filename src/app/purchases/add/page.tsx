@@ -327,7 +327,7 @@ function AddPurchaseForm() {
                     Add Item
                 </Button>
             </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-visible">
             <Table>
               <TableHeader>
                 <TableRow>
