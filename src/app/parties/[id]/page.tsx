@@ -3,11 +3,11 @@
 
 import React, { useState, useMemo } from 'react';
 import { notFound, useParams, useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { parties, invoices, purchases, payments, formatCurrency } from '@/lib/data';
-import type { Party, Invoice, Purchase, Payment } from '@/types';
+import { parties, invoices, purchases, payments, salesReturns, purchaseReturns, formatCurrency } from '@/lib/data';
+import type { Party, Invoice, Purchase, Payment, SalesReturn, PurchaseReturn } from '@/types';
 import { ArrowLeft, ArrowUpRight, TrendingUp, TrendingDown, FileDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ import { parse } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
 
-type CombinedTransaction = (Invoice | Purchase | Payment) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' };
+type CombinedTransaction = (Invoice | Purchase | Payment | SalesReturn | PurchaseReturn) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' | 'Sales Return' | 'Purchase Return' };
 
 export default function PartyTransactionsPage() {
   const router = useRouter();
@@ -41,14 +41,18 @@ export default function PartyTransactionsPage() {
   }
   
   const partyInvoices = invoices.filter(inv => inv.customerId === party.id);
+  const partySalesReturns = salesReturns.filter(sr => sr.customerId === party.id);
   const partyPurchases = purchases.filter(pur => pur.supplierName === party.name);
+  const partyPurchaseReturns = purchaseReturns.filter(pr => pr.supplierName === party.name);
   const partyPayments = payments.filter(pay => pay.partyName === party.name);
 
   const combinedTransactions: CombinedTransaction[] = useMemo(() => [
     ...partyInvoices.map(inv => ({...inv, transactionType: 'Invoice' as const })),
+    ...partySalesReturns.map(sr => ({...sr, transactionType: 'Sales Return' as const })),
     ...partyPurchases.map(pur => ({...pur, transactionType: 'Purchase' as const })),
+    ...partyPurchaseReturns.map(pr => ({...pr, transactionType: 'Purchase Return' as const })),
     ...partyPayments.map(pay => ({...pay, transactionType: pay.type === 'in' ? 'Payment In' as const : 'Payment Out' as const })),
-  ].sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()), [partyInvoices, partyPurchases, partyPayments]);
+  ].sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()), [partyInvoices, partyPurchases, partyPayments, partySalesReturns, partyPurchaseReturns]);
 
   const filteredTransactions = useMemo(() => {
     return combinedTransactions.filter(tx => {
@@ -61,21 +65,53 @@ export default function PartyTransactionsPage() {
     });
   }, [combinedTransactions, dateRange, typeFilter, statusFilter]);
 
-  const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial') => {
+  const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial' | 'Refunded' | 'Pending' | 'Returned') => {
     switch (status) {
-      case 'Paid': return 'default';
+      case 'Paid':
+      case 'Refunded':
+      case 'Returned':
+        return 'default';
       case 'Unpaid': return 'destructive';
-      case 'Partial': return 'secondary';
+      case 'Partial':
+      case 'Pending':
+        return 'secondary';
       default: return 'outline';
     }
   };
+  
+  const getDebitCredit = (tx: CombinedTransaction) => {
+    let debit = 0;
+    let credit = 0;
+
+    if (party.type === 'customer') {
+        if (tx.transactionType === 'Invoice') debit = tx.amount;
+        if (tx.transactionType === 'Payment In') credit = tx.amount;
+        if (tx.transactionType === 'Sales Return') credit = tx.amount;
+    } else { // supplier
+        if (tx.transactionType === 'Purchase') credit = tx.amount;
+        if (tx.transactionType === 'Payment Out') debit = tx.amount;
+        if (tx.transactionType === 'Purchase Return') debit = tx.amount;
+    }
+
+    return { debit, credit };
+  }
+
+  const totals = useMemo(() => {
+    return filteredTransactions.reduce((acc, tx) => {
+        const {debit, credit} = getDebitCredit(tx);
+        acc.debit += debit;
+        acc.credit += credit;
+        return acc;
+    }, { debit: 0, credit: 0 });
+  }, [filteredTransactions]);
 
   const handleExportCSV = (data: CombinedTransaction[]) => {
-    const csvHeader = "Date,Type,Number,Amount,Status\n";
+    const csvHeader = "Date,Type,Number,Status,Debit,Credit\n";
     const csvRows = data.map(tx => {
-      const number = 'invoiceNumber' in tx ? tx.invoiceNumber : ('purchaseNumber' in tx ? tx.purchaseNumber : '');
-      const status = 'status' in tx ? tx.status : '';
-      return `${tx.date},${tx.transactionType},${number},${tx.amount},${status}`;
+      const number = 'invoiceNumber' in tx ? tx.invoiceNumber : ('purchaseNumber' in tx ? tx.purchaseNumber : ('returnNumber' in tx ? tx.returnNumber : ''));
+      const status = 'status' in tx ? tx.status : 'N/A';
+      const { debit, credit } = getDebitCredit(tx);
+      return `${tx.date},"${tx.transactionType}","${number}","${status}",${debit},${credit}`;
     }).join("\n");
 
     const csvContent = csvHeader + csvRows;
@@ -153,7 +189,9 @@ export default function PartyTransactionsPage() {
                             <SelectContent>
                                 <SelectItem value="all">All Types</SelectItem>
                                 <SelectItem value="Invoice">Invoice</SelectItem>
+                                <SelectItem value="Sales Return">Sales Return</SelectItem>
                                 <SelectItem value="Purchase">Purchase</SelectItem>
+                                <SelectItem value="Purchase Return">Purchase Return</SelectItem>
                                 <SelectItem value="Payment In">Payment In</SelectItem>
                                 <SelectItem value="Payment Out">Payment Out</SelectItem>
                             </SelectContent>
@@ -170,6 +208,9 @@ export default function PartyTransactionsPage() {
                                 <SelectItem value="Paid">Paid</SelectItem>
                                 <SelectItem value="Unpaid">Unpaid</SelectItem>
                                 <SelectItem value="Partial">Partial</SelectItem>
+                                <SelectItem value="Refunded">Refunded</SelectItem>
+                                <SelectItem value="Pending">Pending</SelectItem>
+                                <SelectItem value="Returned">Returned</SelectItem>
                                 <SelectItem value="N/A">N/A</SelectItem>
                             </SelectContent>
                         </Select>
@@ -185,12 +226,15 @@ export default function PartyTransactionsPage() {
                             <TableHead>Date</TableHead>
                             <TableHead>Type</TableHead>
                             <TableHead>#</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                            <TableHead className="text-center">Status</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Debit</TableHead>
+                            <TableHead className="text-right">Credit</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredTransactions.length > 0 ? filteredTransactions.map(tx => (
+                        {filteredTransactions.length > 0 ? filteredTransactions.map(tx => {
+                            const { debit, credit } = getDebitCredit(tx);
+                            return (
                             <TableRow key={`${tx.transactionType}-${tx.id}`}>
                                 <TableCell>{tx.date}</TableCell>
                                 <TableCell>
@@ -205,24 +249,33 @@ export default function PartyTransactionsPage() {
                                 <TableCell>
                                     {'invoiceNumber' in tx && tx.invoiceNumber}
                                     {'purchaseNumber' in tx && tx.purchaseNumber}
+                                    {'returnNumber' in tx && tx.returnNumber}
                                 </TableCell>
-                                <TableCell className="text-right">
-                                    <span className={tx.transactionType === 'Payment Out' || tx.transactionType === 'Purchase' ? 'text-red-500' : (tx.transactionType === 'Payment In' || tx.transactionType === 'Invoice' ? 'text-green-500' : '')}>
-                                        {formatCurrency(tx.amount)}
-                                    </span>
-                                </TableCell>
-                                <TableCell className="text-center">
+                                <TableCell>
                                     {'status' in tx && tx.status && <Badge variant={getStatusVariant(tx.status)}>{tx.status}</Badge>}
                                 </TableCell>
+                                <TableCell className="text-right">
+                                    {debit > 0 ? formatCurrency(debit) : '-'}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    {credit > 0 ? formatCurrency(credit) : '-'}
+                                </TableCell>
                             </TableRow>
-                        )) : (
+                        )}) : (
                             <TableRow>
-                                <TableCell colSpan={5}>
+                                <TableCell colSpan={6}>
                                     <EmptyState message="No transactions found." />
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableCell colSpan={4} className="text-right font-bold">Total</TableCell>
+                            <TableCell className="text-right font-bold">{formatCurrency(totals.debit)}</TableCell>
+                            <TableCell className="text-right font-bold">{formatCurrency(totals.credit)}</TableCell>
+                        </TableRow>
+                    </TableFooter>
                  </Table>
             </CardContent>
         </Card>
