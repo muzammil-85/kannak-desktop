@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useState, useMemo, Suspense } from 'react';
@@ -52,7 +53,7 @@ function ReportsContent() {
   const [summaryData, setSummaryData] = useState<SummaryData | null>(null);
   
   // State for filters
-  const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: new Date(), to: new Date()});
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: startOfMonth(new Date()), to: new Date()});
   const [customerFilter, setCustomerFilter] = useState('all');
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState('all');
@@ -184,11 +185,8 @@ function ReportsContent() {
       return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
   }, [invoices, purchases, expenses, dateRange, daybookTypeFilter]);
 
-  const cashbookTransactions = useMemo(() => {
-    const dateFilteredPayments = filterByDate(payments);
-    const dateFilteredExpenses = filterByDate(expenses);
-
-    const paymentTxs = dateFilteredPayments.map(p => ({
+  const allCashTransactions = useMemo(() => {
+    const paymentTxs = payments.map(p => ({
         id: `p-${p.id}`,
         date: p.date,
         partyName: p.partyName,
@@ -196,8 +194,7 @@ function ReportsContent() {
         cashIn: p.type === 'in' ? p.amount : 0,
         cashOut: p.type === 'out' ? p.amount : 0,
     }));
-
-    const expenseTxs = dateFilteredExpenses.map(e => ({
+    const expenseTxs = expenses.map(e => ({
         id: `e-${e.id}`,
         date: e.date,
         partyName: e.category,
@@ -205,20 +202,39 @@ function ReportsContent() {
         cashIn: 0,
         cashOut: e.amount
     }));
+    return [...paymentTxs, ...expenseTxs].sort((a,b) => parse(a.date, 'dd/MM/yyyy', new Date()).getTime() - parse(b.date, 'dd/MM/yyyy', new Date()).getTime());
+  }, [payments, expenses]);
+  
+  const openingBalance = useMemo(() => {
+      if (!dateRange?.from) return 0;
+      const openingDate = startOfDay(dateRange.from);
+      return allCashTransactions.reduce((acc, tx) => {
+          if (isBefore(parse(tx.date, 'dd/MM/yyyy', new Date()), openingDate)) {
+              return acc + tx.cashIn - tx.cashOut;
+          }
+          return acc;
+      }, 0);
+  }, [allCashTransactions, dateRange]);
 
-    let combined = [...paymentTxs, ...expenseTxs];
+
+  const cashbookTransactions = useMemo(() => {
+    let filteredTxs = allCashTransactions.filter(tx => {
+        if (!dateRange?.from) return true;
+        const txDate = parse(tx.date, 'dd/MM/yyyy', new Date());
+        const toDate = dateRange.to || dateRange.from;
+        return isWithinInterval(txDate, { start: startOfDay(dateRange.from), end: startOfDay(toDate) });
+    });
 
     if (cashbookPartyFilter !== 'all') {
         const party = parties.find(p => p.id === cashbookPartyFilter);
-        // Filter payments by party, but keep all expenses
-        combined = combined.filter(tx => {
+        filteredTxs = filteredTxs.filter(tx => {
             if (tx.id.startsWith('e-')) return true; // always include expenses
             return tx.partyName === party?.name;
         });
     }
 
-    return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
-  }, [payments, expenses, dateRange, cashbookPartyFilter, parties]);
+    return filteredTxs;
+  }, [allCashTransactions, dateRange, cashbookPartyFilter, parties]);
 
   const cashbookSummary = useMemo(() => {
     const summary = cashbookTransactions.reduce((acc, tx) => {
@@ -227,8 +243,10 @@ function ReportsContent() {
         return acc;
     }, { cashIn: 0, cashOut: 0 });
 
-    return { ...summary, balance: summary.cashIn - summary.cashOut };
-  }, [cashbookTransactions]);
+    const closingBalance = openingBalance + summary.cashIn - summary.cashOut;
+
+    return { ...summary, openingBalance, closingBalance };
+  }, [cashbookTransactions, openingBalance]);
 
 
   const handleExport = () => {
@@ -254,8 +272,12 @@ function ReportsContent() {
        csvContent = "Date,Type,Doc #,Party/Description,Amount\n" +
                    daybookTransactions.map(t => `${t.date},${t.type},${t.doc},"${t.party}",${t.amount}`).join("\n");
     } else if (activeTab === 'Cashbook') {
-        csvContent = "Date,Party,Description,Cash In,Cash Out\n" +
-            cashbookTransactions.map(tx => `${tx.date},"${tx.partyName}","${tx.description || ''}",${tx.cashIn},${tx.cashOut}`).join("\n");
+        csvContent = "Date,Party,Description,Cash In,Cash Out,Balance\n";
+        let runningBalance = cashbookSummary.openingBalance;
+        csvContent += cashbookTransactions.map(tx => {
+            runningBalance += tx.cashIn - tx.cashOut;
+            return `${tx.date},"${tx.partyName}","${tx.description || ''}",${tx.cashIn},${tx.cashOut},${runningBalance}`;
+        }).join("\n");
     } else {
         console.log("Export not implemented for this tab yet.");
         return;
@@ -668,7 +690,18 @@ function ReportsContent() {
                 </Table>
             </TabsContent>
             <TabsContent value="Cashbook" className="!mt-0 space-y-4">
-                <div className="grid gap-6 md:grid-cols-3">
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                    <Card>
+                        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                            <CardTitle className="text-sm font-medium">Opening Balance</CardTitle>
+                            <Scale className="h-5 w-5 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className={`text-2xl font-bold ${cashbookSummary.openingBalance >= 0 ? '' : 'text-red-600'}`}>
+                                {formatCurrency(cashbookSummary.openingBalance)}
+                            </div>
+                        </CardContent>
+                    </Card>
                     <Card>
                         <CardHeader className="pb-2 flex flex-row items-center justify-between">
                             <CardTitle className="text-sm font-medium">Total Cash In</CardTitle>
@@ -689,12 +722,12 @@ function ReportsContent() {
                     </Card>
                     <Card>
                         <CardHeader className="pb-2 flex flex-row items-center justify-between">
-                            <CardTitle className="text-sm font-medium">Net Balance</CardTitle>
+                            <CardTitle className="text-sm font-medium">Closing Balance</CardTitle>
                             <Scale className="h-5 w-5 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className={`text-2xl font-bold ${cashbookSummary.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                {formatCurrency(cashbookSummary.balance)}
+                            <div className={`text-2xl font-bold ${cashbookSummary.closingBalance >= 0 ? '' : 'text-red-600'}`}>
+                                {formatCurrency(cashbookSummary.closingBalance)}
                             </div>
                         </CardContent>
                     </Card>
@@ -711,8 +744,8 @@ function ReportsContent() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {cashbookTransactions.length > 0 ? cashbookTransactions.map((tx, index, arr) => {
-                            const balanceAfter = cashbookTransactions.slice(0, index + 1).reduce((acc, current) => acc + current.cashIn - current.cashOut, 0);
+                        {cashbookTransactions.length > 0 ? cashbookTransactions.map((tx, index) => {
+                            const runningBalance = cashbookSummary.openingBalance + cashbookTransactions.slice(0, index + 1).reduce((acc, current) => acc + current.cashIn - current.cashOut, 0);
                             return (
                             <TableRow key={tx.id}>
                                 <TableCell>{tx.date}</TableCell>
@@ -725,7 +758,7 @@ function ReportsContent() {
                                     {tx.cashOut > 0 ? formatCurrency(tx.cashOut) : '-'}
                                 </TableCell>
                                 <TableCell className="text-right font-medium">
-                                    {formatCurrency(balanceAfter)}
+                                    {formatCurrency(runningBalance)}
                                 </TableCell>
                             </TableRow>
                         )}) : (
@@ -742,7 +775,7 @@ function ReportsContent() {
                             <TableCell className="text-right font-bold text-green-600">{formatCurrency(cashbookSummary.cashIn)}</TableCell>
                             <TableCell className="text-right font-bold text-red-600">{formatCurrency(cashbookSummary.cashOut)}</TableCell>
                             <TableCell className="text-right font-bold">
-                                {formatCurrency(cashbookSummary.balance)}
+                                {formatCurrency(cashbookSummary.closingBalance)}
                             </TableCell>
                         </TableRow>
                     </TableFooter>
@@ -763,4 +796,5 @@ export default function ReportsPage() {
         </Suspense>
     )
 }
+
 
