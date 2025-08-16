@@ -215,25 +215,49 @@ function ReportsContent() {
     return { openingBalance, closingBalance };
   }, [dateRange, daybookTransactions, invoices, purchases, expenses]);
 
-  const filteredPayments = useMemo(() => {
-    let filtered = filterByDate(payments);
+  const cashbookTransactions = useMemo(() => {
+    const dateFilteredPayments = filterByDate(payments);
+    const dateFilteredExpenses = filterByDate(expenses);
+
+    const paymentTxs = dateFilteredPayments.map(p => ({
+        id: `p-${p.id}`,
+        date: p.date,
+        partyName: p.partyName,
+        description: p.description || 'Payment',
+        cashIn: p.type === 'in' ? p.amount : 0,
+        cashOut: p.type === 'out' ? p.amount : 0,
+    }));
+
+    const expenseTxs = dateFilteredExpenses.map(e => ({
+        id: `e-${e.id}`,
+        date: e.date,
+        partyName: e.category,
+        description: e.description,
+        cashIn: 0,
+        cashOut: e.amount
+    }));
+
+    let combined = [...paymentTxs, ...expenseTxs];
+
     if (cashbookPartyFilter !== 'all') {
         const party = parties.find(p => p.id === cashbookPartyFilter);
-        filtered = filtered.filter(p => p.partyName === party?.name);
+        // Filter payments by party, but keep all expenses
+        combined = combined.filter(tx => {
+            if (tx.id.startsWith('e-')) return true; // always include expenses
+            return tx.partyName === party?.name;
+        });
     }
-    return filtered.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
-  }, [payments, dateRange, cashbookPartyFilter, parties]);
+
+    return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
+  }, [payments, expenses, dateRange, cashbookPartyFilter, parties]);
 
   const cashbookSummary = useMemo(() => {
-    return filteredPayments.reduce((acc, p) => {
-        if (p.type === 'in') {
-            acc.cashIn += p.amount;
-        } else {
-            acc.cashOut += p.amount;
-        }
+    return cashbookTransactions.reduce((acc, tx) => {
+        acc.cashIn += tx.cashIn;
+        acc.cashOut += tx.cashOut;
         return acc;
     }, { cashIn: 0, cashOut: 0 });
-  }, [filteredPayments]);
+  }, [cashbookTransactions]);
 
 
   const handleExport = () => {
@@ -260,11 +284,7 @@ function ReportsContent() {
                    daybookTransactions.map(t => `${t.date},${t.type},${t.doc},"${t.party}",${t.amount}`).join("\n");
     } else if (activeTab === 'Cashbook') {
         csvContent = "Date,Party,Description,Cash In,Cash Out\n" +
-            filteredPayments.map(p => {
-                const cashIn = p.type === 'in' ? p.amount : 0;
-                const cashOut = p.type === 'out' ? p.amount : 0;
-                return `${p.date},"${p.partyName}","${p.description || ''}",${cashIn},${cashOut}`;
-            }).join("\n");
+            cashbookTransactions.map(tx => `${tx.date},"${tx.partyName}","${tx.description || ''}",${tx.cashIn},${tx.cashOut}`).join("\n");
     } else {
         console.log("Export not implemented for this tab yet.");
         return;
@@ -721,23 +741,23 @@ function ReportsContent() {
                     <TableHeader>
                         <TableRow>
                             <TableHead>Date</TableHead>
-                            <TableHead>Party</TableHead>
+                            <TableHead>Party/Category</TableHead>
                             <TableHead>Description</TableHead>
                             <TableHead className="text-right">Cash In</TableHead>
                             <TableHead className="text-right">Cash Out</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredPayments.length > 0 ? filteredPayments.map((payment) => (
-                            <TableRow key={payment.id}>
-                                <TableCell>{payment.date}</TableCell>
-                                <TableCell>{payment.partyName}</TableCell>
-                                <TableCell>{payment.description}</TableCell>
+                        {cashbookTransactions.length > 0 ? cashbookTransactions.map((tx) => (
+                            <TableRow key={tx.id}>
+                                <TableCell>{tx.date}</TableCell>
+                                <TableCell>{tx.partyName}</TableCell>
+                                <TableCell>{tx.description}</TableCell>
                                 <TableCell className="text-right text-green-600 font-medium">
-                                    {payment.type === 'in' ? formatCurrency(payment.amount) : '-'}
+                                    {tx.cashIn > 0 ? formatCurrency(tx.cashIn) : '-'}
                                 </TableCell>
                                 <TableCell className="text-right text-red-600 font-medium">
-                                    {payment.type === 'out' ? formatCurrency(payment.amount) : '-'}
+                                    {tx.cashOut > 0 ? formatCurrency(tx.cashOut) : '-'}
                                 </TableCell>
                             </TableRow>
                         )) : (
