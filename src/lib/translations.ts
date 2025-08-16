@@ -16,6 +16,7 @@ export const translations = {
       about: 'About Us',
       contact: 'Contact Us',
       privacyPolicy: 'Privacy & Policy',
+      migrateData: 'Data Migration',
       
       createInvoice: 'Create Invoice',
       addExpense: 'Add Expense',
@@ -61,6 +62,7 @@ export const translations = {
       about: 'ഞങ്ങളെക്കുറിച്ച്',
       contact: 'ഞങ്ങളെ സമീപിക്കുക',
       privacyPolicy: 'സ്വകാര്യതാ നയം',
+      migrateData: 'ഡാറ്റ മൈഗ്രേഷൻ',
       
       createInvoice: 'ഇൻവോയ്സ് സൃഷ്ടിക്കുക',
       addExpense: 'ചെലവ് ചേർക്കുക',
@@ -93,5 +95,3 @@ export const translations = {
   };
   
   export type TranslationKey = keyof typeof translations.english;
-
-    

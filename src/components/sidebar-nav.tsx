@@ -14,6 +14,7 @@ import {
   BarChart2,
   Undo2,
   FileClock,
+  Database,
 } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -79,6 +80,11 @@ const adminNavItemKeys: { href: string; labelKey: TranslationKey; icon: React.El
         href: '/activity-log',
         labelKey: 'activityLog',
         icon: FileClock,
+    },
+    {
+        href: '/migrate-data',
+        labelKey: 'migrateData',
+        icon: Database,
     }
 ]
 
@@ -107,5 +113,3 @@ export function SidebarNav({ user }: { user: { username: string } | null }) {
     </SidebarMenu>
   );
 }
-
-    
