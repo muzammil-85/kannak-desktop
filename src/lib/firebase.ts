@@ -1,20 +1,28 @@
 
 // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
+import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
+import { getPerformance } from "firebase/performance";
 
 // Your web app's Firebase configuration
+
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyAVpV2JZGRuZA-EY8P0VXU81qIoGxvuGjI",
+  authDomain: "kanak-h7s9x.firebaseapp.com",
+  projectId: "kanak-h7s9x",
+  storageBucket: "kanak-h7s9x.firebasestorage.app",
+  messagingSenderId: "210872010917",
+  appId: "1:210872010917:web:fc76e22ce317579442654c"
 };
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
+
+// Initialize Performance Monitoring and get a reference to the service
+if (typeof window !== 'undefined') {
+    getPerformance(app);
+}
+
 
 export { db };
