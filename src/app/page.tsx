@@ -13,6 +13,7 @@ import { useLanguage } from "@/context/language-context";
 import { TranslationKey } from "@/lib/translations";
 import type { Item } from "@/types";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 interface DashboardSummary {
   summaryStats: {
@@ -71,7 +72,7 @@ export default function DashboardPage() {
   }, []);
 
   if (loading) {
-    return <div>Loading dashboard...</div>;
+    return <LoadingSpinner text="Loading dashboard..." />;
   }
   
   if (!summaryData) {

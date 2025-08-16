@@ -23,6 +23,7 @@ import type { DateRange } from 'react-day-picker';
 import { parse } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 type CombinedTransaction = (Invoice | Purchase | Payment | SalesReturn | PurchaseReturn) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' | 'Sales Return' | 'Purchase Return' };
 
@@ -78,7 +79,7 @@ export default function PartyTransactionsPage() {
 
 
   if (!party) {
-    return <div>Loading...</div>; // Or a proper skeleton loader
+    return <LoadingSpinner text="Loading party details..." />;
   }
 
   const combinedTransactions: CombinedTransaction[] = useMemo(() => [

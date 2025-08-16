@@ -23,6 +23,7 @@ import type { DateRange } from 'react-day-picker';
 import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore, startOfDay } from 'date-fns';
 import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Payment } from '@/types';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -319,7 +320,7 @@ function ReportsContent() {
   );
 
   if (!summaryData) {
-      return <div>Loading...</div>;
+      return <LoadingSpinner text="Loading reports..." />;
   }
 
   return (
@@ -766,7 +767,7 @@ function ReportsContent() {
 
 export default function ReportsPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<LoadingSpinner text="Loading reports..." />}>
             <ReportsContent />
         </Suspense>
     )
