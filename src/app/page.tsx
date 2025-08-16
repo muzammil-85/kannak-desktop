@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { lowStockItems, formatCurrency } from "@/lib/data";
+import { formatCurrency } from "@/lib/data";
 import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight, BarChartHorizontal, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'da
 import { useLanguage } from "@/context/language-context";
 import { translations, TranslationKey } from "@/lib/translations";
 import { Invoice, Purchase, Expense, Payment, Item } from "@/types";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function DashboardPage() {
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
@@ -165,7 +166,7 @@ export default function DashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {lowStockItems.map((item) => (
+                {lowStockItems.length > 0 ? lowStockItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
                       <div className="font-medium">{item.name}</div>
@@ -176,7 +177,13 @@ export default function DashboardPage() {
                     </TableCell>
                     <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                  <TableRow>
+                    <TableCell colSpan={3}>
+                      <EmptyState message="All items are well stocked." />
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -205,7 +212,7 @@ export default function DashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {recentTransactions.map((tx, index) => (
+                {recentTransactions.length > 0 ? recentTransactions.map((tx, index) => (
                   <TableRow key={index}>
                      <TableCell>{tx.date}</TableCell>
                     <TableCell>
@@ -214,7 +221,13 @@ export default function DashboardPage() {
                     <TableCell className="font-medium">{tx.party}</TableCell>
                     <TableCell className="text-right">{formatCurrency(tx.amount)}</TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                  <TableRow>
+                    <TableCell colSpan={4}>
+                      <EmptyState message="No recent transactions found." />
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
