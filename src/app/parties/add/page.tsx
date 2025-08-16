@@ -44,9 +44,12 @@ function AddPartyForm() {
       return;
     }
     
-    let balance = parseFloat(openingBalance) || 0;
-    if (balanceType === 'payable') {
-        balance = -balance;
+    let balance = 0;
+    if (openingBalance) {
+        balance = parseFloat(openingBalance);
+        if (type === 'supplier' || balanceType === 'payable') {
+            balance = -Math.abs(balance);
+        }
     }
 
     const partyData = {
