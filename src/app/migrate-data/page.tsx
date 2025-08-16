@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, writeBatch, getDocs, query, where } from 'firebase/firestore';
+import { collection, writeBatch, getDocs, query, doc } from 'firebase/firestore';
 import { items, parties, invoices, purchases, expenses, payments, salesReturns, purchaseReturns } from '@/lib/sample-data';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
@@ -62,9 +62,8 @@ export default function MigrateDataPage() {
 
                 const batch = writeBatch(db);
                 dataToUpload.forEach((docData) => {
-                    const docRef = collection(db, collectionName);
-                    // Firestore will auto-generate document IDs
-                    batch.set(doc(collectionRef), docData);
+                    const docRef = doc(collectionRef); // Create a new document reference with an auto-generated ID
+                    batch.set(docRef, docData);
                 });
 
                 await batch.commit();
@@ -90,8 +89,6 @@ export default function MigrateDataPage() {
             description: 'Check the logs on this page for details.',
         });
     };
-    
-    const doc = (ref: any) => ref; // Dummy function for batch.set
 
     return (
         <Card className="max-w-3xl mx-auto">
@@ -130,4 +127,3 @@ export default function MigrateDataPage() {
         </Card>
     );
 }
-
