@@ -558,8 +558,8 @@ function AddInvoiceForm() {
                 placeholder="0.00"
               />
             </div>
-            <div className="flex justify-between items-center font-bold text-lg border-t pt-2">
-              <Label htmlFor="grand-total">Grand Total</Label>
+            <div className="flex justify-between items-center text-lg border-t pt-2">
+              <Label htmlFor="grand-total" className="font-bold">Grand Total</Label>
               <Input
                 id="grand-total"
                 type="number"
@@ -598,3 +598,5 @@ export default function AddInvoicePage() {
         </Suspense>
     )
 }
+
+    
