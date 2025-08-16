@@ -75,7 +75,7 @@ function AddPurchaseForm() {
         setParty('');
         setPartyName('');
         setPurchaseDate(new Date());
-        setPurchaseItems([]);
+        setPurchaseItems([{ itemId: '', name: '', quantity: 1, price: 0, sgst: 0, cgst: 0, igst: 0 }]);
         setDescription('');
     }
   }
