@@ -20,11 +20,11 @@ export const formatDate = (date: Date | string) => {
 const baseDate = new Date();
 
 export const items: Item[] = [
-  { id: '1', name: 'Premium Grade Cement', price: 450, unit: 'bag', stock: 150, category: 'Building Materials' },
-  { id: '2', name: 'TMT Steel Bars (12mm)', price: 65, unit: 'kg', stock: 8, category: 'Building Materials' },
-  { id: '3', name: 'River Sand', price: 2000, unit: 'ton', stock: 30, category: 'Building Materials' },
+  { id: '1', name: 'Premium Grade Cement', price: 450, unit: 'bag', stock: 150, category: 'Building Materials', sgst: 9, cgst: 9 },
+  { id: '2', name: 'TMT Steel Bars (12mm)', price: 65, unit: 'kg', stock: 8, category: 'Building Materials', sgst: 9, cgst: 9 },
+  { id: '3', name: 'River Sand', price: 2000, unit: 'ton', stock: 30, category: 'Building Materials', igst: 18 },
   { id: '4', name: 'LED Bulb (9W)', price: 120, unit: 'pcs', stock: 5, category: 'Electricals' },
-  { id: '5', name: 'PVC Pipe (4 inch)', price: 350, unit: 'meter', stock: 80, category: 'Plumbing' },
+  { id: '5', name: 'PVC Pipe (4 inch)', price: 350, unit: 'meter', stock: 80, category: 'Plumbing', igst: 12 },
   { id: '6', name: 'Emulsion Paint (White)', price: 1500, unit: 'liter', stock: 45, category: 'Paints' },
   { id: '7', name: 'Safety Helmet', price: 250, unit: 'pcs', stock: 9, category: 'Safety Gear'},
 ];
@@ -48,9 +48,9 @@ export const invoices: Invoice[] = [
     amount: 7500, 
     status: 'Paid',
     items: [
-      { itemId: '1', quantity: 10, price: 450 },
-      { itemId: '3', quantity: 1, price: 2000 },
-      { itemId: '5', quantity: 2, price: 500 },
+      { itemId: '1', quantity: 10, price: 450, discount: 0, sgst: 0, cgst: 0, igst: 0 },
+      { itemId: '3', quantity: 1, price: 2000, discount: 0, sgst: 0, cgst: 0, igst: 0 },
+      { itemId: '5', quantity: 2, price: 500, discount: 0, sgst: 0, cgst: 0, igst: 0 },
     ],
     description: 'Urgent delivery for project site Alpha.'
   },
@@ -63,8 +63,8 @@ export const invoices: Invoice[] = [
     amount: 12000, 
     status: 'Unpaid',
     items: [
-        { itemId: '5', quantity: 20, price: 350 },
-        { itemId: '6', quantity: 2, price: 2500 },
+        { itemId: '5', quantity: 20, price: 350, discount: 0, sgst: 0, cgst: 0, igst: 0 },
+        { itemId: '6', quantity: 2, price: 2500, discount: 0, sgst: 0, cgst: 0, igst: 0 },
     ],
     description: 'Standard order for new apartment complex.'
   },
@@ -77,7 +77,7 @@ export const invoices: Invoice[] = [
     amount: 5000, 
     status: 'Partial',
     items: [
-        { itemId: '7', quantity: 20, price: 250 },
+        { itemId: '7', quantity: 20, price: 250, discount: 0, sgst: 0, cgst: 0, igst: 0 },
     ]
   },
 ];
@@ -105,7 +105,7 @@ export const purchases: Purchase[] = [
         amount: 13000, 
         status: 'Unpaid',
         items: [
-            { itemId: '2', quantity: 200, price: 65 }
+            { itemId: '2', quantity: 200, price: 65, sgst: 0, cgst: 0, igst: 0 }
         ] 
     },
     { 
@@ -116,7 +116,7 @@ export const purchases: Purchase[] = [
         amount: 7500, 
         status: 'Paid',
         items: [
-            { itemId: '6', quantity: 5, price: 1500 }
+            { itemId: '6', quantity: 5, price: 1500, sgst: 0, cgst: 0, igst: 0 }
         ]
     },
 ];
