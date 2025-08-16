@@ -43,9 +43,12 @@ export async function GET() {
         return items.filter(item => {
             if (!item.date || typeof item.date !== 'string') return false;
             try {
+                // Assuming date is 'dd/MM/yyyy'. Adjust format if needed.
                 const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
                 return isWithinInterval(itemDate, { start, end });
             } catch (e) {
+                // Log the problematic date for debugging
+                console.warn(`Could not parse date: "${item.date}" for item ID: ${item.id}`);
                 return false;
             }
         })
@@ -87,8 +90,13 @@ export async function GET() {
     const recentTransactions = combined
       .sort((a, b) => {
           try {
-              return parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()
+              // Ensure date strings are valid before parsing
+              if (a.date && b.date) {
+                return parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()
+              }
+              return 0;
           } catch(e) {
+              console.warn(`Could not sort transactions due to invalid date.`);
               return 0;
           }
       })
