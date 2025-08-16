@@ -44,7 +44,9 @@ export default function DashboardPage() {
         setLoading(true);
         const res = await fetch('/api/v1/dashboard/summary');
         if (!res.ok) {
-            throw new Error('Failed to fetch dashboard data');
+            console.error("Failed to fetch dashboard data, API returned an error status.", res.status);
+            setSummaryData(null); // Clear data on error
+            return; 
         }
         const data = await res.json();
         
@@ -59,7 +61,8 @@ export default function DashboardPage() {
         setSummaryData({ ...data.data, summaryStats: statsWithIcons });
 
       } catch (error) {
-        console.error(error);
+        console.error("Failed to fetch dashboard data.", error);
+        setSummaryData(null);
       } finally {
         setLoading(false);
       }
@@ -67,8 +70,16 @@ export default function DashboardPage() {
     fetchData();
   }, []);
 
-  if (loading || !summaryData) {
+  if (loading) {
     return <div>Loading dashboard...</div>;
+  }
+  
+  if (!summaryData) {
+      return (
+          <div className="flex items-center justify-center h-96">
+              <EmptyState message="Could not load dashboard data. Please try again later." />
+          </div>
+      )
   }
   
   const { summaryStats, lowStockItems, recentTransactions } = summaryData;
