@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
@@ -14,7 +13,7 @@ interface SettingsContextType extends Settings {
 const SettingsContext = createContext<SettingsContextType | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [isTaxEnabled, setIsTaxEnabled] = useState(true); // Default to enabled
+  const [isTaxEnabled, setIsTaxEnabled] = useState(false); // Default to disabled
 
   const value = {
     isTaxEnabled,
