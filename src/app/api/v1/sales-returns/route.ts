@@ -1,15 +1,19 @@
 
 import { NextResponse } from 'next/server';
-import { salesReturns } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
+import type { SalesReturn } from '@/types';
 
 export async function GET() {
   try {
-    const data = salesReturns;
+    const salesReturnsCollection = collection(db, 'salesReturns');
+    const snapshot = await getDocs(salesReturnsCollection);
+    const salesReturns: SalesReturn[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SalesReturn));
     
     return NextResponse.json({
         apiStatus: true,
         apiStatusCode: 200,
-        data: data,
+        data: salesReturns,
         errMsg: "",
     });
   } catch (error) {

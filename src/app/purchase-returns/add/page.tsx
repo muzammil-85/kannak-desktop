@@ -9,12 +9,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { items, formatCurrency, purchaseReturns as existingPurchaseReturns } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { ArrowLeft } from 'lucide-react';
 import type { Item, Purchase, PurchaseReturn, PurchaseItem } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
 import { useSettings } from '@/context/settings-context';
 
@@ -26,6 +26,8 @@ function AddPurchaseReturnForm() {
   const { toast } = useToast();
   const { isTaxEnabled } = useSettings();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [existingPurchaseReturns, setExistingPurchaseReturns] = useState<PurchaseReturn[]>([]);
   const [returnNumber, setReturnNumber] = useState('');
   const [purchaseId, setPurchaseId] = useState<string>('');
   const [returnDate, setReturnDate] = useState<Date | undefined>(new Date());
@@ -33,23 +35,35 @@ function AddPurchaseReturnForm() {
   const [description, setDescription] = useState('');
   
   useEffect(() => {
-    async function fetchPurchases() {
+    async function fetchData() {
         try {
-            const res = await fetch('/api/v1/purchases');
-            if (!res.ok) {
-                throw new Error('Failed to fetch purchases');
+            const [purchasesRes, itemsRes, returnsRes] = await Promise.all([
+                fetch('/api/v1/purchases'),
+                fetch('/api/v1/items'),
+                fetch('/api/v1/purchase-returns')
+            ]);
+
+            if (!purchasesRes.ok || !itemsRes.ok || !returnsRes.ok) {
+                throw new Error('Failed to fetch initial data');
             }
-            const data = await res.json();
-            setPurchases(data.data);
+            const purchasesData = await purchasesRes.json();
+            const itemsData = await itemsRes.json();
+            const returnsData = await returnsRes.json();
+
+            setPurchases(purchasesData.data);
+            setItems(itemsData.data);
+            setExistingPurchaseReturns(returnsData.data);
         } catch (error) {
             console.error(error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch purchases.' });
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch required data.' });
         }
     }
-    fetchPurchases();
+    fetchData();
   }, [toast]);
 
   useEffect(() => {
+    if (purchases.length === 0 || items.length === 0) return;
+
     const returnNumberParam = searchParams.get('returnNumber');
     const existingReturn = existingPurchaseReturns.find(pr => pr.returnNumber === returnNumberParam);
     
@@ -63,13 +77,17 @@ function AddPurchaseReturnForm() {
         }
     } else {
         const latest = existingPurchaseReturns.reduce((latest, sr) => {
-            const num = parseInt(sr.returnNumber.split('-')[1]);
-            return num > latest ? num : latest;
+            const numMatch = sr.returnNumber.match(/\d+$/);
+            if(numMatch) {
+              const num = parseInt(numMatch[0]);
+              return num > latest ? num : latest;
+            }
+            return latest;
         }, 0);
         const nextReturnNumber = `PR-${(latest + 1).toString().padStart(3, '0')}`;
         setReturnNumber(nextReturnNumber);
     }
-  }, [searchParams, purchases]);
+  }, [searchParams, purchases, items, existingPurchaseReturns]);
 
   const handleInvoiceChange = (selectedPurchaseId: string, prefilledItems:PurchaseItem[] = []) => {
     setPurchaseId(selectedPurchaseId);
@@ -278,3 +296,5 @@ export default function AddPurchaseReturnPage() {
         </Suspense>
     )
 }
+
+    

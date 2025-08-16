@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -9,9 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { parties, items, formatCurrency, purchases as existingPurchases } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle, X, ArrowLeft } from 'lucide-react';
-import type { Item, Purchase, PurchaseItem } from '@/types';
+import type { Item, Purchase, PurchaseItem, Party } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
@@ -35,16 +35,18 @@ function AddPurchaseForm() {
   const [purchaseNumber, setPurchaseNumber] = useState('');
   const [party, setParty] = useState('');
   const [partyName, setPartyName] = useState('');
-  const [partySuggestions, setPartySuggestions] = useState<(typeof parties)>([]);
+  const [partySuggestions, setPartySuggestions] = useState<Party[]>([]);
   const [purchaseDate, setPurchaseDate] = useState<Date | undefined>(new Date());
-  const [purchaseItems, setPurchaseItems] = useState<PurchaseItemState[]>([]);
+  const [purchaseItems, setPurchaseItems] = useState<PurchaseItemState[]>([{ itemId: '', name: '', quantity: 1, price: 0, sgst: 0, cgst: 0, igst: 0 }]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
   const [latestPurchaseNum, setLatestPurchaseNum] = useState(0);
   const [description, setDescription] = useState('');
+  const [parties, setParties] = useState<Party[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [existingPurchases, setExistingPurchases] = useState<Purchase[]>([]);
 
   const updatePurchaseDetails = (purNumber: string) => {
     setPurchaseNumber(purNumber);
-    // This is a simplified logic. In a real app you would fetch this from your backend.
     const existingPurchase = existingPurchases.find(pur => pur.purchaseNumber.toLowerCase() === purNumber.toLowerCase());
     
     if (existingPurchase) {
@@ -71,7 +73,6 @@ function AddPurchaseForm() {
         });
         setPurchaseItems(loadedItems);
     } else {
-        // Reset if no existing purchase is found
         setParty('');
         setPartyName('');
         setPurchaseDate(new Date());
@@ -81,21 +82,40 @@ function AddPurchaseForm() {
   }
 
   useEffect(() => {
-    const purchaseNumberParam = searchParams.get('purchaseNumber');
+    async function fetchData() {
+        const [partiesRes, itemsRes, purchasesRes] = await Promise.all([
+            fetch('/api/v1/parties?type=supplier'),
+            fetch('/api/v1/items'),
+            fetch('/api/v1/purchases')
+        ]);
+        const partiesData = await partiesRes.json();
+        const itemsData = await itemsRes.json();
+        const purchasesData = await purchasesRes.json();
 
-    const latest = existingPurchases.reduce((latest, pur) => {
-        const num = parseInt(pur.purchaseNumber.split('-')[1]);
-        return num > latest ? num : latest;
-    }, 0);
-    setLatestPurchaseNum(latest);
+        setParties(partiesData.data);
+        setItems(itemsData.data);
+        setExistingPurchases(purchasesData.data);
 
-    if (purchaseNumberParam) {
-      updatePurchaseDetails(purchaseNumberParam);
-    } else {
-      const nextPurchaseNumber = `PUR-${(latest + 1).toString().padStart(3, '0')}`;
-      updatePurchaseDetails(nextPurchaseNumber);
+        const purchaseNumberParam = searchParams.get('purchaseNumber');
+
+        const latest = purchasesData.data.reduce((latest: number, pur: Purchase) => {
+            const numMatch = pur.purchaseNumber.match(/\d+$/);
+            if (numMatch) {
+              const num = parseInt(numMatch[0]);
+              return num > latest ? num : latest;
+            }
+            return latest;
+        }, 0);
+        setLatestPurchaseNum(latest);
+
+        if (purchaseNumberParam) {
+          updatePurchaseDetails(purchaseNumberParam);
+        } else {
+          const nextPurchaseNumber = `PUR-${(latest + 1).toString().padStart(3, '0')}`;
+          updatePurchaseDetails(nextPurchaseNumber);
+        }
     }
-
+    fetchData();
   }, [searchParams]);
 
   const handlePurchaseNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,7 +163,7 @@ function AddPurchaseForm() {
     }
   };
 
-  const handleSelectParty = (selectedParty: typeof parties[0]) => {
+  const handleSelectParty = (selectedParty: Party) => {
     setParty(selectedParty.id);
     setPartyName(selectedParty.name);
     setPartySuggestions([]);
@@ -444,3 +464,5 @@ export default function AddPurchasePage() {
         </Suspense>
     )
 }
+
+    

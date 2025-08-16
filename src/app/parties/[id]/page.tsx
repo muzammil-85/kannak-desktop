@@ -1,12 +1,12 @@
 
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { parties, invoices, purchases, payments, salesReturns, purchaseReturns, formatCurrency } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import type { Party, Invoice, Purchase, Payment, SalesReturn, PurchaseReturn } from '@/types';
 import { ArrowLeft, ArrowUpRight, TrendingUp, TrendingDown, FileDown } from 'lucide-react';
 import Link from 'next/link';
@@ -30,21 +30,56 @@ export default function PartyTransactionsPage() {
   const router = useRouter();
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const party = parties.find(p => p.id === id);
   
+  const [party, setParty] = useState<Party | null>(null);
+  const [partyInvoices, setPartyInvoices] = useState<Invoice[]>([]);
+  const [partySalesReturns, setPartySalesReturns] = useState<SalesReturn[]>([]);
+  const [partyPurchases, setPartyPurchases] = useState<Purchase[]>([]);
+  const [partyPurchaseReturns, setPartyPurchaseReturns] = useState<PurchaseReturn[]>([]);
+  const [partyPayments, setPartyPayments] = useState<Payment[]>([]);
+
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
+  useEffect(() => {
+    async function fetchData() {
+        const [partiesRes, invoicesRes, purchasesRes, paymentsRes, salesReturnsRes, purchaseReturnsRes] = await Promise.all([
+            fetch('/api/v1/parties'),
+            fetch('/api/v1/invoices'),
+            fetch('/api/v1/purchases'),
+            fetch('/api/v1/payments'),
+            fetch('/api/v1/sales-returns'),
+            fetch('/api/v1/purchase-returns'),
+        ]);
+
+        const partiesData = await partiesRes.json();
+        const invoicesData = await invoicesRes.json();
+        const purchasesData = await purchasesRes.json();
+        const paymentsData = await paymentsRes.json();
+        const salesReturnsData = await salesReturnsRes.json();
+        const purchaseReturnsData = await purchaseReturnsRes.json();
+
+        const currentParty = partiesData.data.find((p: Party) => p.id === id);
+        if (!currentParty) {
+            notFound();
+            return;
+        }
+        setParty(currentParty);
+
+        setPartyInvoices(invoicesData.data.filter((inv: Invoice) => inv.customerId === id));
+        setPartySalesReturns(salesReturnsData.data.filter((sr: SalesReturn) => sr.customerId === id));
+        setPartyPurchases(purchasesData.data.filter((pur: Purchase) => pur.supplierName === currentParty.name));
+        setPartyPurchaseReturns(purchaseReturnsData.data.filter((pr: PurchaseReturn) => pr.supplierName === currentParty.name));
+        setPartyPayments(paymentsData.data.filter((pay: Payment) => pay.partyName === currentParty.name));
+    }
+    fetchData();
+  }, [id]);
+
+
   if (!party) {
-    notFound();
+    return <div>Loading...</div>; // Or a proper skeleton loader
   }
-  
-  const partyInvoices = invoices.filter(inv => inv.customerId === party.id);
-  const partySalesReturns = salesReturns.filter(sr => sr.customerId === party.id);
-  const partyPurchases = purchases.filter(pur => pur.supplierName === party.name);
-  const partyPurchaseReturns = purchaseReturns.filter(pr => pr.supplierName === party.name);
-  const partyPayments = payments.filter(pay => pay.partyName === party.name);
 
   const combinedTransactions: CombinedTransaction[] = useMemo(() => [
     ...partyInvoices.map(inv => ({...inv, transactionType: 'Invoice' as const })),
@@ -241,7 +276,7 @@ export default function PartyTransactionsPage() {
                                     <Badge variant="outline" className="capitalize">
                                         {tx.transactionType === 'Invoice' && <ArrowUpRight className="mr-1 h-3 w-3" />}
                                         {(tx.transactionType === 'Payment In' || tx.transactionType === 'Payment Out') && (
-                                            tx.type === 'in' ? <TrendingUp className="mr-1 h-3 w-3 text-green-500" /> : <TrendingDown className="mr-1 h-3 w-3 text-red-500" />
+                                            'type' in tx && tx.type === 'in' ? <TrendingUp className="mr-1 h-3 w-3 text-green-500" /> : <TrendingDown className="mr-1 h-3 w-3 text-red-500" />
                                         )}
                                         {tx.transactionType}
                                     </Badge>

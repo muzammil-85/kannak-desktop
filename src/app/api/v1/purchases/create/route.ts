@@ -1,6 +1,7 @@
 
 import { NextResponse } from 'next/server';
-import { purchases } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 import type { Purchase } from '@/types';
 
 export async function POST(request: Request) {
@@ -17,16 +18,14 @@ export async function POST(request: Request) {
             }, { status: 400 });
         }
 
-        const newPurchase: Purchase = {
-            id: (purchases.length + 1).toString(),
+        const newPurchaseData: Omit<Purchase, 'id'> = {
             ...body,
             status: body.status || 'Unpaid',
-            amount: body.items.reduce((acc: number, item: any) => acc + (item.quantity * item.price) + (item.sgst || 0) + (item.cgst || 0) + (item.igst || 0), 0),
             description: body.description || '',
         };
 
-        // In a real app, you would save this to a database
-        purchases.push(newPurchase);
+        const docRef = await addDoc(collection(db, "purchases"), newPurchaseData);
+        const newPurchase = { id: docRef.id, ...newPurchaseData };
 
         return NextResponse.json({
             apiStatus: true,

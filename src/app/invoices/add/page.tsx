@@ -9,9 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { parties, items, formatCurrency, invoices as existingInvoices } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle, X, ArrowLeft } from 'lucide-react';
-import type { Item, Invoice, InvoiceItem } from '@/types';
+import type { Item, Invoice, InvoiceItem, Party } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,7 +36,7 @@ function AddInvoiceForm() {
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [customer, setCustomer] = useState('');
   const [customerName, setCustomerName] = useState('');
-  const [customerSuggestions, setCustomerSuggestions] = useState<(typeof parties)>([]);
+  const [customerSuggestions, setCustomerSuggestions] = useState<Party[]>([]);
   const [invoiceDate, setInvoiceDate] = useState<Date | undefined>(new Date());
   const [invoiceItems, setInvoiceItems] = useState<InvoiceItemState[]>([]);
   const [itemSuggestions, setItemSuggestions] = useState<{ [index: number]: Item[] }>({});
@@ -45,6 +45,10 @@ function AddInvoiceForm() {
   const [roundOff, setRoundOff] = useState<number>(0);
   const [grandTotal, setGrandTotal] = useState<number>(0);
   const [amountPaid, setAmountPaid] = useState<string>('');
+
+  const [parties, setParties] = useState<Party[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [existingInvoices, setExistingInvoices] = useState<Invoice[]>([]);
 
   // Refs for focus management
   const invoiceNumberRef = useRef<HTMLInputElement>(null);
@@ -122,22 +126,36 @@ function AddInvoiceForm() {
   }
 
   useEffect(() => {
-    const invoiceNumberParam = searchParams.get('invoiceNumber');
-    
-    // Find the highest existing invoice number and suggest the next one.
-    const latest = existingInvoices.reduce((latest, inv) => {
-        const num = parseInt(inv.invoiceNumber.split('-')[1]);
-        return num > latest ? num : latest;
-    }, 0);
-    setLatestInvoiceNum(latest);
+    async function fetchData() {
+        const [partiesRes, itemsRes, invoicesRes] = await Promise.all([
+            fetch('/api/v1/parties?type=customer'),
+            fetch('/api/v1/items'),
+            fetch('/api/v1/invoices')
+        ]);
+        const partiesData = await partiesRes.json();
+        const itemsData = await itemsRes.json();
+        const invoicesData = await invoicesRes.json();
 
-    if (invoiceNumberParam) {
-      updateInvoiceDetails(invoiceNumberParam);
-    } else {
-      const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
-      updateInvoiceDetails(nextInvoiceNumber);
-    }
+        setParties(partiesData.data);
+        setItems(itemsData.data);
+        setExistingInvoices(invoicesData.data);
+
+        const invoiceNumberParam = searchParams.get('invoiceNumber');
     
+        const latest = invoicesData.data.reduce((latest: number, inv: Invoice) => {
+            const num = parseInt(inv.invoiceNumber.split('-')[1]);
+            return num > latest ? num : latest;
+        }, 0);
+        setLatestInvoiceNum(latest);
+
+        if (invoiceNumberParam) {
+          updateInvoiceDetails(invoiceNumberParam);
+        } else {
+          const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
+          updateInvoiceDetails(nextInvoiceNumber);
+        }
+    }
+    fetchData();
     invoiceNumberRef.current?.focus();
   }, [searchParams]);
 
@@ -201,7 +219,7 @@ function AddInvoiceForm() {
     }
   };
 
-  const handleSelectCustomer = (selectedParty: typeof parties[0]) => {
+  const handleSelectCustomer = (selectedParty: Party) => {
     setCustomer(selectedParty.id);
     setCustomerName(selectedParty.name);
     setCustomerSuggestions([]);
@@ -598,5 +616,3 @@ export default function AddInvoicePage() {
         </Suspense>
     )
 }
-
-    

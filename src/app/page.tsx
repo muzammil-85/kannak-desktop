@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { lowStockItems, formatCurrency, invoices, purchases, expenses, payments } from "@/lib/data";
+import { lowStockItems, formatCurrency } from "@/lib/data";
 import { ArrowUpRight, DollarSign, PlusCircle, MinusCircle, ShoppingCart, TrendingUp, TrendingDown, ArrowLeftRight, BarChartHorizontal, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -12,10 +12,16 @@ import { useMemo, useState, useEffect } from "react";
 import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import { useLanguage } from "@/context/language-context";
 import { translations, TranslationKey } from "@/lib/translations";
+import { Invoice, Purchase, Expense, Payment, Item } from "@/types";
 
 export default function DashboardPage() {
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
   const { language, t } = useLanguage();
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [lowStockItems, setLowStockItems] = useState<Item[]>([]);
 
   const quickActions = [
     { labelKey: "createInvoice" as TranslationKey, icon: PlusCircle, href: "/invoices/add" },
@@ -25,15 +31,37 @@ export default function DashboardPage() {
   ];
 
   useEffect(() => {
-    const combined = [
-      ...invoices.map(i => ({ ...i, type: 'Sale', party: i.customerName })),
-      ...purchases.map(p => ({ ...p, type: 'Purchase', party: p.supplierName })),
-      ...expenses.map(e => ({ ...e, type: 'Expense', party: e.description })),
-    ];
-    const sorted = combined
-      .sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime())
-      .slice(0, 5);
-    setRecentTransactions(sorted);
+    async function fetchData() {
+        const [invoicesRes, purchasesRes, expensesRes, itemsRes, paymentsRes] = await Promise.all([
+            fetch('/api/v1/invoices'),
+            fetch('/api/v1/purchases'),
+            fetch('/api/v1/expenses'),
+            fetch('/api/v1/items'),
+            fetch('/api/v1/payments')
+        ]);
+        const invoicesData = await invoicesRes.json();
+        const purchasesData = await purchasesRes.json();
+        const expensesData = await expensesRes.json();
+        const itemsData = await itemsRes.json();
+        const paymentsData = await paymentsRes.json();
+
+        setInvoices(invoicesData.data || []);
+        setPurchases(purchasesData.data || []);
+        setExpenses(expensesData.data || []);
+        setPayments(paymentsData.data || []);
+        setLowStockItems((itemsData.data || []).filter((item: Item) => item.stock < (item.lowStockAlert || 10)));
+        
+        const combined = [
+          ...(invoicesData.data || []).map((i: Invoice) => ({ ...i, type: 'Sale', party: i.customerName })),
+          ...(purchasesData.data || []).map((p: Purchase) => ({ ...p, type: 'Purchase', party: p.supplierName })),
+          ...(expensesData.data || []).map((e: Expense) => ({ ...e, type: 'Expense', party: e.description })),
+        ];
+        const sorted = combined
+          .sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime())
+          .slice(0, 5);
+        setRecentTransactions(sorted);
+    }
+    fetchData();
   }, []);
 
   const summaryStats = useMemo(() => {
@@ -81,7 +109,7 @@ export default function DashboardPage() {
       { titleKey: "thisMonthsExpenses" as TranslationKey, value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500", change: getChange(expensesThisMonth, expensesLastMonth) },
       { titleKey: "thisMonthsPaymentsIn" as TranslationKey, value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
     ];
-  }, [language]);
+  }, [language, invoices, purchases, expenses, payments]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -195,5 +223,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    

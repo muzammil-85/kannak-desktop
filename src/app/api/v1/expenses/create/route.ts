@@ -1,6 +1,7 @@
 
 import { NextResponse } from 'next/server';
-import { expenses } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 import type { Expense } from '@/types';
 
 export async function POST(request: Request) {
@@ -17,13 +18,9 @@ export async function POST(request: Request) {
             }, { status: 400 });
         }
 
-        const newExpense: Expense = {
-            id: (expenses.length + 1).toString(),
-            ...body,
-        };
-
-        // In a real app, you would save this to a database
-        expenses.unshift(newExpense);
+        const newExpenseData: Omit<Expense, 'id'> = { ...body };
+        const docRef = await addDoc(collection(db, "expenses"), newExpenseData);
+        const newExpense = { id: docRef.id, ...newExpenseData };
 
         return NextResponse.json({
             apiStatus: true,

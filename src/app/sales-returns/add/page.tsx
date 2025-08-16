@@ -9,12 +9,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
-import { items, formatCurrency, salesReturns as existingSalesReturns } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { ArrowLeft } from 'lucide-react';
-import type { Item, Invoice } from '@/types';
+import type { Item, Invoice, SalesReturn } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
 
 
@@ -23,6 +23,8 @@ function AddSalesReturnForm() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+  const [existingSalesReturns, setExistingSalesReturns] = useState<SalesReturn[]>([]);
   const [returnNumber, setReturnNumber] = useState('');
   const [invoiceId, setInvoiceId] = useState<string>('');
   const [returnDate, setReturnDate] = useState<Date | undefined>(new Date());
@@ -30,23 +32,36 @@ function AddSalesReturnForm() {
   const [description, setDescription] = useState('');
   
   useEffect(() => {
-    async function fetchInvoices() {
+    async function fetchData() {
         try {
-            const res = await fetch('/api/v1/invoices');
-            if (!res.ok) {
-                throw new Error('Failed to fetch invoices');
+            const [invoicesRes, itemsRes, returnsRes] = await Promise.all([
+                fetch('/api/v1/invoices'),
+                fetch('/api/v1/items'),
+                fetch('/api/v1/sales-returns')
+            ]);
+            
+            if (!invoicesRes.ok || !itemsRes.ok || !returnsRes.ok) {
+                throw new Error('Failed to fetch initial data');
             }
-            const data = await res.json();
-            setInvoices(data.data);
+            const invoicesData = await invoicesRes.json();
+            const itemsData = await itemsRes.json();
+            const returnsData = await returnsRes.json();
+
+            setInvoices(invoicesData.data);
+            setItems(itemsData.data);
+            setExistingSalesReturns(returnsData.data);
+
         } catch (error) {
             console.error(error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch invoices.' });
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch required data.' });
         }
     }
-    fetchInvoices();
+    fetchData();
   }, [toast]);
 
   useEffect(() => {
+    if (invoices.length === 0 || items.length === 0) return;
+
     const returnNumberParam = searchParams.get('returnNumber');
     const existingReturn = existingSalesReturns.find(sr => sr.returnNumber === returnNumberParam);
     
@@ -61,13 +76,17 @@ function AddSalesReturnForm() {
 
     } else {
         const latest = existingSalesReturns.reduce((latest, sr) => {
-            const num = parseInt(sr.returnNumber.split('-')[1]);
-            return num > latest ? num : latest;
+            const numMatch = sr.returnNumber.match(/\d+$/);
+            if(numMatch) {
+              const num = parseInt(numMatch[0]);
+              return num > latest ? num : latest;
+            }
+            return latest;
         }, 0);
         const nextReturnNumber = `SR-${(latest + 1).toString().padStart(3, '0')}`;
         setReturnNumber(nextReturnNumber);
     }
-  }, [searchParams, invoices]);
+  }, [searchParams, invoices, items, existingSalesReturns]);
 
   const handleInvoiceChange = (selectedInvoiceId: string, prefilledItems:any[] = []) => {
     setInvoiceId(selectedInvoiceId);
@@ -166,7 +185,7 @@ function AddSalesReturnForm() {
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="invoice-select">Select Invoice to Return</Label>
-                 <Select value={invoiceId} onValueChange={handleInvoiceChange}>
+                 <Select value={invoiceId} onValueChange={(value) => handleInvoiceChange(value)}>
                     <SelectTrigger id="invoice-select">
                         <SelectValue placeholder="Select an invoice" />
                     </SelectTrigger>
@@ -263,3 +282,5 @@ export default function AddSalesReturnPage() {
         </Suspense>
     )
 }
+
+    

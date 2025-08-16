@@ -1,16 +1,19 @@
 
 import { NextResponse } from 'next/server';
-import { purchases } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
+import type { Purchase } from '@/types';
 
 export async function GET() {
   try {
-    // In a real app, you'd fetch this from a database
-    const data = purchases;
+    const purchasesCollection = collection(db, 'purchases');
+    const purchaseSnapshot = await getDocs(purchasesCollection);
+    const purchases: Purchase[] = purchaseSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Purchase));
     
     return NextResponse.json({
         apiStatus: true,
         apiStatusCode: 200,
-        data: data,
+        data: purchases,
         errMsg: "",
     });
   } catch (error) {

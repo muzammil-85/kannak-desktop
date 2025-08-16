@@ -1,6 +1,7 @@
 
 import { NextResponse } from 'next/server';
-import { purchaseReturns } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 import type { PurchaseReturn } from '@/types';
 
 export async function POST(request: Request) {
@@ -17,15 +18,15 @@ export async function POST(request: Request) {
             }, { status: 400 });
         }
 
-        const newPurchaseReturn: PurchaseReturn = {
-            id: (purchaseReturns.length + 1).toString(),
+        const newPurchaseReturnData: Omit<PurchaseReturn, 'id'> = {
             ...body,
             status: 'Pending', // Default status
             description: body.description || '',
         };
 
-        // In a real app, you would save this to a database
-        purchaseReturns.push(newPurchaseReturn);
+        const docRef = await addDoc(collection(db, "purchaseReturns"), newPurchaseReturnData);
+        const newPurchaseReturn = { id: docRef.id, ...newPurchaseReturnData };
+
 
         return NextResponse.json({
             apiStatus: true,

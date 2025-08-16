@@ -1,15 +1,19 @@
 
 import { NextResponse } from 'next/server';
-import { payments } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
+import type { Payment } from '@/types';
 
 export async function GET() {
   try {
-    const data = payments;
+    const paymentsCollection = collection(db, 'payments');
+    const paymentSnapshot = await getDocs(paymentsCollection);
+    const payments: Payment[] = paymentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment));
     
     return NextResponse.json({
         apiStatus: true,
         apiStatusCode: 200,
-        data: data,
+        data: payments,
         errMsg: "",
     });
   } catch (error) {

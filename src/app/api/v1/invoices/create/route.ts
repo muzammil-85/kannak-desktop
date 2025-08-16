@@ -1,13 +1,13 @@
 
 import { NextResponse } from 'next/server';
-import { invoices, payments } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, doc, updateDoc, getDoc, runTransaction } from 'firebase/firestore';
 import type { Invoice, Payment } from '@/types';
 
 export async function POST(request: Request) {
     try {
         const body = await request.json();
 
-        // Basic validation
         if (!body.invoiceNumber || !body.customerId || !body.items || !body.date) {
             return NextResponse.json({
                 apiStatus: false,
@@ -29,28 +29,39 @@ export async function POST(request: Request) {
             status = 'Unpaid';
         }
 
-        const newInvoice: Invoice = {
-            id: (invoices.length + 1).toString(),
+        const newInvoiceData = {
             ...body,
             status: status,
             amountPaid: amountPaid,
             description: body.description || '',
         };
+        delete newInvoiceData.id;
 
-        // In a real app, you would save this to a database
-        invoices.push(newInvoice);
+        const newInvoiceRef = await addDoc(collection(db, "invoices"), newInvoiceData);
 
-        // If a payment was made, create a payment record
+        const newInvoice = { id: newInvoiceRef.id, ...newInvoiceData };
+
+        // Update party balance
+        const partyRef = doc(db, 'parties', body.customerId);
+        await runTransaction(db, async (transaction) => {
+            const partyDoc = await transaction.get(partyRef);
+            if (!partyDoc.exists()) {
+                throw "Party not found!";
+            }
+            const oldBalance = partyDoc.data().balance || 0;
+            const newBalance = oldBalance + grandTotal - amountPaid;
+            transaction.update(partyRef, { balance: newBalance });
+        });
+
         if (amountPaid > 0) {
-            const newPayment: Payment = {
-                id: (payments.length + 1).toString(),
+            const newPayment: Omit<Payment, 'id'> = {
                 partyName: body.customerName,
                 amount: amountPaid,
                 type: 'in',
                 date: body.date,
                 description: `Payment for Invoice ${body.invoiceNumber}`,
             };
-            payments.unshift(newPayment);
+            await addDoc(collection(db, "payments"), newPayment);
         }
 
         return NextResponse.json({

@@ -1,15 +1,19 @@
 
 import { NextResponse } from 'next/server';
-import { expenses } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
+import type { Expense } from '@/types';
 
 export async function GET() {
   try {
-    const data = expenses;
+    const expensesCollection = collection(db, 'expenses');
+    const expenseSnapshot = await getDocs(expensesCollection);
+    const expenses: Expense[] = expenseSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
     
     return NextResponse.json({
         apiStatus: true,
         apiStatusCode: 200,
-        data: data,
+        data: expenses,
         errMsg: "",
     });
   } catch (error) {

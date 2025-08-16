@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { parties, formatCurrency } from '@/lib/data';
 import type { Party } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
@@ -25,10 +24,26 @@ function AddPaymentForm() {
   const [party, setParty] = useState('');
   const [partyName, setPartyName] = useState('');
   const [partySuggestions, setPartySuggestions] = useState<Party[]>([]);
+  const [allParties, setAllParties] = useState<Party[]>([]);
   const [amount, setAmount] = useState('');
   const [paymentDate, setPaymentDate] = useState<Date | undefined>(new Date());
   const [description, setDescription] = useState('');
   
+  useEffect(() => {
+    async function fetchParties() {
+        try {
+            const res = await fetch('/api/v1/parties');
+            if (res.ok) {
+                const data = await res.json();
+                setAllParties(data.data);
+            }
+        } catch (error) {
+            console.error("Failed to fetch parties", error);
+        }
+    }
+    fetchParties();
+  }, []);
+
   useEffect(() => {
     const type = searchParams.get('type');
     if (type === 'in' || type === 'out') {
@@ -49,7 +64,7 @@ function AddPaymentForm() {
 
   const handlePartyFocus = () => {
     if (partyName.length === 0) {
-        setPartySuggestions(parties.filter(p => p.type === getPartyType()));
+        setPartySuggestions(allParties.filter(p => p.type === getPartyType()));
     }
   };
 
@@ -58,12 +73,12 @@ function AddPaymentForm() {
     setPartyName(value);
     setParty('');
     if (value.length > 0) {
-      const filteredParties = parties.filter(p =>
+      const filteredParties = allParties.filter(p =>
         p.type === getPartyType() && p.name.toLowerCase().includes(value.toLowerCase())
       );
       setPartySuggestions(filteredParties);
     } else {
-      setPartySuggestions(parties.filter(p => p.type === getPartyType()));
+      setPartySuggestions(allParties.filter(p => p.type === getPartyType()));
     }
   };
 
@@ -74,7 +89,7 @@ function AddPaymentForm() {
   };
 
   const handleSavePayment = async () => {
-    if (!party) {
+    if (!partyName) {
         toast({ variant: 'destructive', title: `Please select a party.` });
         return;
     }
@@ -194,3 +209,5 @@ export default function AddPaymentPage() {
         </Suspense>
     )
 }
+
+    
