@@ -44,6 +44,7 @@ function AddInvoiceForm() {
   const [description, setDescription] = useState('');
   const [roundOff, setRoundOff] = useState<number>(0);
   const [grandTotal, setGrandTotal] = useState<number>(0);
+  const [amountPaid, setAmountPaid] = useState<string>('');
 
   // Refs for focus management
   const invoiceNumberRef = useRef<HTMLInputElement>(null);
@@ -108,6 +109,7 @@ function AddInvoiceForm() {
             };
         });
         setInvoiceItems(loadedItems);
+        setAmountPaid(existingInvoice.amountPaid?.toString() || '');
     } else {
         // Reset if no existing invoice is found
         setCustomer('');
@@ -115,6 +117,7 @@ function AddInvoiceForm() {
         setInvoiceDate(new Date());
         setInvoiceItems([{ itemId: '', name: '', quantity: 1, price: 0, discount: 0, sgst: 0, cgst: 0, igst: 0 }]);
         setDescription('');
+        setAmountPaid('');
     }
   }
 
@@ -299,6 +302,7 @@ function AddInvoiceForm() {
         date: invoiceDate ? format(invoiceDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
         items: invoiceItems.map(({ itemId, quantity, price, discount, sgst, cgst, igst }) => ({ itemId, quantity, price, discount, sgst, cgst, igst })),
         amount: grandTotal,
+        amountPaid: parseFloat(amountPaid) || 0,
         description,
     };
     
@@ -564,6 +568,17 @@ function AddInvoiceForm() {
                 className="h-9 w-32 text-right font-bold text-lg"
                 placeholder="0.00"
               />
+            </div>
+             <div className="flex justify-between items-center">
+                <Label htmlFor="amount-paid">Amount Paid</Label>
+                <Input
+                    id="amount-paid"
+                    type="number"
+                    value={amountPaid}
+                    onChange={(e) => setAmountPaid(e.target.value)}
+                    className="h-9 w-32 text-right"
+                    placeholder="0.00"
+                />
             </div>
           </div>
         </div>

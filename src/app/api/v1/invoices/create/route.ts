@@ -1,7 +1,7 @@
 
 import { NextResponse } from 'next/server';
-import { invoices } from '@/lib/data';
-import type { Invoice } from '@/types';
+import { invoices, payments } from '@/lib/data';
+import type { Invoice, Payment } from '@/types';
 
 export async function POST(request: Request) {
     try {
@@ -16,18 +16,42 @@ export async function POST(request: Request) {
                 errMsg: "Missing required fields."
             }, { status: 400 });
         }
+        
+        const amountPaid = body.amountPaid || 0;
+        const grandTotal = body.amount;
+
+        let status: 'Paid' | 'Unpaid' | 'Partial';
+        if (amountPaid >= grandTotal) {
+            status = 'Paid';
+        } else if (amountPaid > 0) {
+            status = 'Partial';
+        } else {
+            status = 'Unpaid';
+        }
 
         const newInvoice: Invoice = {
             id: (invoices.length + 1).toString(),
             ...body,
-            status: body.status || 'Unpaid',
-            // The amount is now sent from the frontend, so no need to calculate it here.
-            // amount: body.items.reduce((acc: number, item: any) => acc + item.quantity * item.price, 0),
+            status: status,
+            amountPaid: amountPaid,
             description: body.description || '',
         };
 
         // In a real app, you would save this to a database
         invoices.push(newInvoice);
+
+        // If a payment was made, create a payment record
+        if (amountPaid > 0) {
+            const newPayment: Payment = {
+                id: (payments.length + 1).toString(),
+                partyName: body.customerName,
+                amount: amountPaid,
+                type: 'in',
+                date: body.date,
+                description: `Payment for Invoice ${body.invoiceNumber}`,
+            };
+            payments.unshift(newPayment);
+        }
 
         return NextResponse.json({
             apiStatus: true,
