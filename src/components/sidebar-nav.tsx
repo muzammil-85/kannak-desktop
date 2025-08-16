@@ -80,11 +80,6 @@ const adminNavItemKeys: { href: string; labelKey: TranslationKey; icon: React.El
         href: '/activity-log',
         labelKey: 'activityLog',
         icon: FileClock,
-    },
-    {
-        href: '/migrate-data',
-        labelKey: 'migrateData',
-        icon: Database,
     }
 ]
 
