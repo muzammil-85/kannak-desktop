@@ -32,16 +32,19 @@ export default function InvoicesPage() {
             fetch('/api/v1/parties?type=customer')
         ]);
 
-        if (!invoicesRes.ok || !customersRes.ok) {
-            console.error("Failed to fetch data");
-            return;
+        if (invoicesRes.ok) {
+            const invoicesData = await invoicesRes.json();
+            setInvoices(invoicesData.data || []);
+        } else {
+            console.error("Failed to fetch invoices");
         }
 
-        const invoicesData = await invoicesRes.json();
-        const customersData = await customersRes.json();
-        
-        setInvoices(invoicesData.data);
-        setCustomers(customersData.data);
+        if (customersRes.ok) {
+            const customersData = await customersRes.json();
+            setCustomers(customersData.data || []);
+        } else {
+            console.error("Failed to fetch customers");
+        }
       } catch (error) {
         console.error("Error fetching data:", error);
       }
