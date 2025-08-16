@@ -183,37 +183,6 @@ function ReportsContent() {
       
       return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
   }, [invoices, purchases, expenses, dateRange, daybookTypeFilter]);
-  
-    const daybookSummary = useMemo(() => {
-    if (!dateRange?.from) {
-      return { openingBalance: 0, closingBalance: 0 };
-    }
-
-    const startDate = startOfDay(dateRange.from);
-
-    const getBalanceBeforeDate = (date: Date) => {
-      const salesBefore = invoices
-        .filter(i => isBefore(parse(i.date, 'dd/MM/yyyy', new Date()), date))
-        .reduce((sum, i) => sum + i.amount, 0);
-      const purchasesBefore = purchases
-        .filter(p => isBefore(parse(p.date, 'dd/MM/yyyy', new Date()), date))
-        .reduce((sum, p) => sum + p.amount, 0);
-      const expensesBefore = expenses
-        .filter(e => isBefore(parse(e.date, 'dd/MM/yyyy', new Date()), date))
-        .reduce((sum, e) => sum + e.amount, 0);
-      return salesBefore - purchasesBefore - expensesBefore;
-    };
-
-    const openingBalance = getBalanceBeforeDate(startDate);
-    
-    const salesInRange = daybookTransactions.filter(t => t.type === 'Sale').reduce((sum, i) => sum + i.amount, 0);
-    const purchasesInRange = daybookTransactions.filter(t => t.type === 'Purchase').reduce((sum, p) => sum + p.amount, 0);
-    const expensesInRange = daybookTransactions.filter(t => t.type === 'Expense').reduce((sum, e) => sum + e.amount, 0);
-
-    const closingBalance = openingBalance + salesInRange - purchasesInRange - expensesInRange;
-
-    return { openingBalance, closingBalance };
-  }, [dateRange, daybookTransactions, invoices, purchases, expenses]);
 
   const cashbookTransactions = useMemo(() => {
     const dateFilteredPayments = filterByDate(payments);
@@ -657,26 +626,6 @@ function ReportsContent() {
                 </Table>
             </TabsContent>
             <TabsContent value="Daybook" className="!mt-0 space-y-4">
-                 {dateRange?.from && (
-                    <div className="grid gap-4 md:grid-cols-2">
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-sm font-medium">Opening Balance</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{formatCurrency(daybookSummary.openingBalance)}</div>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-sm font-medium">Closing Balance</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{formatCurrency(daybookSummary.closingBalance)}</div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                )}
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -815,4 +764,3 @@ export default function ReportsPage() {
     )
 }
 
-    
