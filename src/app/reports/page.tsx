@@ -6,11 +6,11 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { formatCurrency } from '@/lib/data';
-import { FileDown, BarChart2, TrendingUp, TrendingDown, DollarSign, ShoppingCart, Undo2 } from 'lucide-react';
+import { FileDown, BarChart2, TrendingUp, TrendingDown, DollarSign, ShoppingCart, Undo2, BookOpen } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore, startOfDay } from 'date-fns';
-import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn } from '@/types';
+import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Payment } from '@/types';
 import { EmptyState } from '@/components/ui/empty-state';
 
 const reportTabs = [
@@ -29,6 +29,7 @@ const reportTabs = [
   { value: 'Purchases', label: 'Purchases' },
   { value: 'Expenses', label: 'Expenses' },
   { value: 'Daybook', label: 'Daybook' },
+  { value: 'Cashbook', label: 'Cashbook' },
 ];
 
 type SummaryData = {
@@ -39,6 +40,7 @@ type SummaryData = {
     expenseCategories: string[];
     salesReturns: SalesReturn[];
     purchaseReturns: PurchaseReturn[];
+    payments: Payment[];
 };
 
 function ReportsContent() {
@@ -54,6 +56,7 @@ function ReportsContent() {
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState('all');
   const [daybookTypeFilter, setDaybookTypeFilter] = useState('all');
+  const [cashbookPartyFilter, setCashbookPartyFilter] = useState('all');
 
   useEffect(() => {
     async function fetchData() {
@@ -80,6 +83,7 @@ function ReportsContent() {
   const expenseCategories = useMemo(() => summaryData?.expenseCategories || [], [summaryData]);
   const salesReturns = useMemo(() => summaryData?.salesReturns || [], [summaryData]);
   const purchaseReturns = useMemo(() => summaryData?.purchaseReturns || [], [summaryData]);
+  const payments = useMemo(() => summaryData?.payments || [], [summaryData]);
   
   const customers = useMemo(() => parties.filter(p => p.type === 'customer'), [parties]);
   const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), [parties]);
@@ -210,6 +214,27 @@ function ReportsContent() {
     return { openingBalance, closingBalance };
   }, [dateRange, daybookTransactions, invoices, purchases, expenses]);
 
+  const filteredPayments = useMemo(() => {
+    let filtered = filterByDate(payments);
+    if (cashbookPartyFilter !== 'all') {
+        const party = parties.find(p => p.id === cashbookPartyFilter);
+        filtered = filtered.filter(p => p.partyName === party?.name);
+    }
+    return filtered.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
+  }, [payments, dateRange, cashbookPartyFilter, parties]);
+
+  const cashbookSummary = useMemo(() => {
+    return filteredPayments.reduce((acc, p) => {
+        if (p.type === 'in') {
+            acc.cashIn += p.amount;
+        } else {
+            acc.cashOut += p.amount;
+        }
+        return acc;
+    }, { cashIn: 0, cashOut: 0 });
+  }, [filteredPayments]);
+
+
   const handleExport = () => {
     let csvContent = '';
     let fileName = `${activeTab.toLowerCase()}_report.csv`;
@@ -232,8 +257,14 @@ function ReportsContent() {
     } else if (activeTab === 'Daybook') {
        csvContent = "Date,Type,Doc #,Party/Description,Amount\n" +
                    daybookTransactions.map(t => `${t.date},${t.type},${t.doc},"${t.party}",${t.amount}`).join("\n");
-    }
-     else {
+    } else if (activeTab === 'Cashbook') {
+        csvContent = "Date,Party,Description,Cash In,Cash Out\n" +
+            filteredPayments.map(p => {
+                const cashIn = p.type === 'in' ? p.amount : 0;
+                const cashOut = p.type === 'out' ? p.amount : 0;
+                return `${p.date},"${p.partyName}","${p.description || ''}",${cashIn},${cashOut}`;
+            }).join("\n");
+    } else {
         console.log("Export not implemented for this tab yet.");
         return;
     }
@@ -255,9 +286,10 @@ function ReportsContent() {
       setSupplierFilter('all');
       setExpenseCategoryFilter('all');
       setDaybookTypeFilter('all');
+      setCashbookPartyFilter('all');
   }
   
-  const hasActiveFilters = dateRange || customerFilter !== 'all' || supplierFilter !== 'all' || expenseCategoryFilter !== 'all' || daybookTypeFilter !== 'all';
+  const hasActiveFilters = dateRange || customerFilter !== 'all' || supplierFilter !== 'all' || expenseCategoryFilter !== 'all' || daybookTypeFilter !== 'all' || cashbookPartyFilter !== 'all';
   
   const salesSummaryCards = [
     { title: "This Month's Sales", value: formatCurrency(monthlySummary.salesThisMonth), icon: TrendingUp },
@@ -385,6 +417,22 @@ function ReportsContent() {
                                         <SelectItem value="Sale">Sale</SelectItem>
                                         <SelectItem value="Purchase">Purchase</SelectItem>
                                         <SelectItem value="Expense">Expense</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+                        {activeTab === 'Cashbook' && (
+                            <div className="flex-1 md:flex-none md:w-56">
+                                <Label>Filter by Party</Label>
+                                <Select value={cashbookPartyFilter} onValueChange={setCashbookPartyFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Parties" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Parties</SelectItem>
+                                        {parties.map(party => (
+                                            <SelectItem key={party.id} value={party.id}>{party.name}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -647,6 +695,67 @@ function ReportsContent() {
                     </TableBody>
                 </Table>
             </TabsContent>
+            <TabsContent value="Cashbook" className="!mt-0 space-y-4">
+                <div className="grid gap-6 md:grid-cols-2">
+                    <Card>
+                        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                            <CardTitle className="text-sm font-medium">Total Cash In</CardTitle>
+                            <TrendingUp className="h-5 w-5 text-green-500" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{formatCurrency(cashbookSummary.cashIn)}</div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                            <CardTitle className="text-sm font-medium">Total Cash Out</CardTitle>
+                            <TrendingDown className="h-5 w-5 text-red-500" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{formatCurrency(cashbookSummary.cashOut)}</div>
+                        </CardContent>
+                    </Card>
+                </div>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Party</TableHead>
+                            <TableHead>Description</TableHead>
+                            <TableHead className="text-right">Cash In</TableHead>
+                            <TableHead className="text-right">Cash Out</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredPayments.length > 0 ? filteredPayments.map((payment) => (
+                            <TableRow key={payment.id}>
+                                <TableCell>{payment.date}</TableCell>
+                                <TableCell>{payment.partyName}</TableCell>
+                                <TableCell>{payment.description}</TableCell>
+                                <TableCell className="text-right text-green-600 font-medium">
+                                    {payment.type === 'in' ? formatCurrency(payment.amount) : '-'}
+                                </TableCell>
+                                <TableCell className="text-right text-red-600 font-medium">
+                                    {payment.type === 'out' ? formatCurrency(payment.amount) : '-'}
+                                </TableCell>
+                            </TableRow>
+                        )) : (
+                            <TableRow>
+                                <TableCell colSpan={5}>
+                                    <EmptyState message="No cash transactions found." />
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableCell colSpan={3} className="text-right font-bold">Total</TableCell>
+                            <TableCell className="text-right font-bold text-green-600">{formatCurrency(cashbookSummary.cashIn)}</TableCell>
+                            <TableCell className="text-right font-bold text-red-600">{formatCurrency(cashbookSummary.cashOut)}</TableCell>
+                        </TableRow>
+                    </TableFooter>
+                </Table>
+            </TabsContent>
             </CardContent>
         </Card>
         </Tabs>
@@ -662,5 +771,3 @@ export default function ReportsPage() {
         </Suspense>
     )
 }
-
-    

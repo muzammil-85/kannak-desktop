@@ -132,4 +132,5 @@ export type SummaryData = {
   expenseCategories: string[];
   salesReturns: SalesReturn[];
   purchaseReturns: PurchaseReturn[];
+  payments: Payment[];
 };

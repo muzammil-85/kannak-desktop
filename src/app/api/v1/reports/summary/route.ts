@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
-import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn } from '@/types';
+import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Payment } from '@/types';
 
 export async function GET() {
   try {
@@ -12,14 +12,16 @@ export async function GET() {
         expensesSnapshot,
         partiesSnapshot,
         salesReturnsSnapshot,
-        purchaseReturnsSnapshot
+        purchaseReturnsSnapshot,
+        paymentsSnapshot
     ] = await Promise.all([
         getDocs(collection(db, 'invoices')),
         getDocs(collection(db, 'purchases')),
         getDocs(collection(db, 'expenses')),
         getDocs(collection(db, 'parties')),
         getDocs(collection(db, 'salesReturns')),
-        getDocs(collection(db, 'purchaseReturns'))
+        getDocs(collection(db, 'purchaseReturns')),
+        getDocs(collection(db, 'payments'))
     ]);
 
     const invoices = invoicesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Invoice));
@@ -28,6 +30,7 @@ export async function GET() {
     const parties = partiesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Party));
     const salesReturns = salesReturnsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SalesReturn));
     const purchaseReturns = purchaseReturnsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PurchaseReturn));
+    const payments = paymentsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Payment));
 
     const expenseCategories = Array.from(new Set(expenses.map(e => e.category)));
 
@@ -39,6 +42,7 @@ export async function GET() {
         expenseCategories,
         salesReturns,
         purchaseReturns,
+        payments,
     };
     
     return NextResponse.json({
