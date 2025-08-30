@@ -20,6 +20,8 @@ function AddPartyForm() {
   const { toast } = useToast();
   
   const partyTypeParam = searchParams.get('type');
+  const partyId = searchParams.get('id');
+  const isEditing = !!partyId;
 
   const [name, setName] = useState('');
   const [type, setType] = useState<'customer' | 'supplier'>(partyTypeParam === 'suppliers' ? 'supplier' : 'customer');
@@ -30,15 +32,29 @@ function AddPartyForm() {
   const [balanceType, setBalanceType] = useState<'receivable' | 'payable'>('receivable');
 
   useEffect(() => {
-    const typeParam = searchParams.get('type');
-    if (typeParam === 'customers') {
-      setType('customer');
-      setBalanceType('receivable');
-    } else if (typeParam === 'suppliers') {
-      setType('supplier');
-      setBalanceType('payable');
+    if (isEditing && partyId) {
+      db.parties.get(partyId).then(party => {
+        if (party) {
+          setName(party.name);
+          setType(party.type);
+          setPhone(party.phone);
+          setEmail(party.email);
+          setAddress(party.address || '');
+          setOpeningBalance(Math.abs(party.balance).toString());
+          setBalanceType(party.balance >= 0 ? 'receivable' : 'payable');
+        }
+      });
+    } else {
+        const typeParam = searchParams.get('type');
+        if (typeParam === 'customers') {
+          setType('customer');
+          setBalanceType('receivable');
+        } else if (typeParam === 'suppliers') {
+          setType('supplier');
+          setBalanceType('payable');
+        }
     }
-  }, [searchParams]);
+  }, [partyId, isEditing, searchParams]);
 
   const handleSaveParty = async () => {
     if (!name || !phone) {
@@ -49,9 +65,23 @@ function AddPartyForm() {
     let balance = 0;
     if (openingBalance) {
         balance = parseFloat(openingBalance);
-        if (type === 'supplier' || balanceType === 'payable') {
-            balance = -Math.abs(balance);
+        if ((type === 'customer' && balanceType === 'payable') || (type === 'supplier' && balanceType === 'receivable')) {
+           // This condition is a bit tricky. A customer with a payable balance means they overpaid.
+           // A supplier with a receivable balance means we overpaid them.
+           // Let's assume positive balance is receivable for customer, and negative is payable to supplier.
+           // If a customer needs to pay us, balance is positive. If we need to pay a supplier, balance is negative.
         }
+        
+        if (type === 'supplier' && balanceType === 'payable') {
+             balance = -Math.abs(balance);
+        } else if (type === 'customer' && balanceType === 'payable') {
+             balance = -Math.abs(balance); // Customer overpaid, we owe them
+        } else if (type === 'supplier' && balanceType === 'receivable') {
+            balance = Math.abs(balance); // We overpaid supplier, they owe us
+        } else {
+            balance = Math.abs(balance);
+        }
+
     }
 
     const partyData: Omit<Party, 'id'> = {
@@ -64,8 +94,13 @@ function AddPartyForm() {
     };
 
     try {
-        await db.parties.add(partyData as Party);
-        toast({ title: 'Party Saved', description: 'The new party has been created successfully.' });
+        if (isEditing && partyId) {
+            await db.parties.update(partyId, partyData);
+            toast({ title: 'Party Updated', description: 'The party details have been updated successfully.' });
+        } else {
+            await db.parties.add(partyData as Party);
+            toast({ title: 'Party Saved', description: 'The new party has been created successfully.' });
+        }
         router.push('/parties');
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
@@ -80,7 +115,7 @@ function AddPartyForm() {
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
             <ArrowLeft className="h-6 w-6" />
           </Button>
-          <CardTitle>Add New Party</CardTitle>
+          <CardTitle>{isEditing ? 'Edit Party' : 'Add New Party'}</CardTitle>
         </div>
       </CardHeader>
       <CardContent className="grid gap-6">
@@ -118,19 +153,20 @@ function AddPartyForm() {
         <div className="grid md:grid-cols-2 gap-4 items-end">
             <div className="grid gap-2">
                 <Label htmlFor="opening-balance">Opening Balance (Optional)</Label>
-                <Input id="opening-balance" type="number" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" />
+                <Input id="opening-balance" type="number" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" disabled={isEditing} />
             </div>
             <RadioGroup value={balanceType} onValueChange={(v) => setBalanceType(v as 'receivable' | 'payable')} className="flex gap-4 pb-2.5">
                 <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="receivable" id="receivable" />
+                    <RadioGroupItem value="receivable" id="receivable" disabled={isEditing} />
                     <Label htmlFor="receivable">To Receive</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="payable" id="payable" />
+                    <RadioGroupItem value="payable" id="payable" disabled={isEditing}/>
                     <Label htmlFor="payable">To Pay</Label>
                 </div>
             </RadioGroup>
         </div>
+        {isEditing && <p className="text-sm text-muted-foreground">Note: Opening balance can only be set when creating a new party.</p>}
       </CardContent>
       <CardFooter className="flex justify-end gap-2">
         <Button variant="outline" onClick={() => router.push('/parties')}>Cancel</Button>
@@ -148,3 +184,5 @@ export default function AddPartyPage() {
         </Suspense>
     )
 }
+
+    

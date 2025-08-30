@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFoo
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency } from '@/lib/data';
 import type { Party, Invoice, Purchase, Payment, SalesReturn, PurchaseReturn } from '@/types';
-import { ArrowLeft, ArrowUpRight, TrendingUp, TrendingDown, FileDown } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, TrendingUp, TrendingDown, FileDown, Edit } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,42 +44,6 @@ export default function PartyTransactionsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    async function fetchData() {
-        setLoading(true);
-        if (!id) return;
-
-        try {
-            const currentParty = await db.parties.get(id);
-            if (!currentParty) {
-                setParty(null);
-                return;
-            }
-            setParty(currentParty);
-
-            const [invoices, purchases, payments, salesReturns, purchaseReturns] = await Promise.all([
-                db.invoices.where('customerId').equals(id).toArray(),
-                db.purchases.where('supplierName').equals(currentParty.name).toArray(),
-                db.payments.where('partyName').equals(currentParty.name).toArray(),
-                db.salesReturns.where('customerId').equals(id).toArray(),
-                db.purchaseReturns.where('supplierName').equals(currentParty.name).toArray(),
-            ]);
-
-            setPartyInvoices(invoices);
-            setPartySalesReturns(salesReturns);
-            setPartyPurchases(purchases);
-            setPartyPurchaseReturns(purchaseReturns);
-            setPartyPayments(payments);
-
-        } catch (error) {
-            console.error("Failed to fetch party data:", error);
-        } finally {
-            setLoading(false);
-        }
-    }
-    fetchData();
-  }, [id]);
 
   const getDebitCredit = useCallback((tx: CombinedTransaction) => {
     let debit = 0;
@@ -126,6 +90,42 @@ export default function PartyTransactionsPage() {
         return acc;
     }, { debit: 0, credit: 0 });
   }, [filteredTransactions, getDebitCredit]);
+
+  useEffect(() => {
+    async function fetchData() {
+        setLoading(true);
+        if (!id) return;
+
+        try {
+            const currentParty = await db.parties.get(id);
+            if (!currentParty) {
+                setParty(null);
+                return;
+            }
+            setParty(currentParty);
+
+            const [invoices, purchases, payments, salesReturns, purchaseReturns] = await Promise.all([
+                db.invoices.where('customerId').equals(id).toArray(),
+                db.purchases.where('supplierName').equals(currentParty.name).toArray(),
+                db.payments.where('partyName').equals(currentParty.name).toArray(),
+                db.salesReturns.where('customerId').equals(id).toArray(),
+                db.purchaseReturns.where('supplierName').equals(currentParty.name).toArray(),
+            ]);
+
+            setPartyInvoices(invoices);
+            setPartySalesReturns(salesReturns);
+            setPartyPurchases(purchases);
+            setPartyPurchaseReturns(purchaseReturns);
+            setPartyPayments(payments);
+
+        } catch (error) {
+            console.error("Failed to fetch party data:", error);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchData();
+  }, [id]);
 
   if (loading) {
     return <LoadingSpinner text="Loading party details..." />;
@@ -182,7 +182,7 @@ export default function PartyTransactionsPage() {
   return (
     <div className="grid gap-6">
         <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-start justify-between">
               <div className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => router.back()}>
                   <ArrowLeft className="h-6 w-6" />
@@ -194,6 +194,12 @@ export default function PartyTransactionsPage() {
                   </CardDescription>
                 </div>
               </div>
+              <Button asChild variant="outline">
+                <Link href={`/parties/add?id=${id}`}>
+                    <Edit className="mr-2 h-4 w-4" />
+                    Edit
+                </Link>
+              </Button>
             </CardHeader>
             <CardContent>
                 <div className="text-2xl font-bold">
@@ -330,5 +336,7 @@ export default function PartyTransactionsPage() {
     </div>
   );
 }
+
+    
 
     
