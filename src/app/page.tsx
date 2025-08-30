@@ -53,7 +53,6 @@ export default function DashboardPage() {
           db.items.toArray(),
         ]);
         
-        // Summary Stats Calculation
         const now = new Date();
         const thisMonthStart = startOfMonth(now);
         const thisMonthEnd = endOfMonth(now);
@@ -96,10 +95,8 @@ export default function DashboardPage() {
           { titleKey: "thisMonthsPaymentsIn" as TranslationKey, value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
         ];
         
-        // Low Stock Items
         const lowStockItems = items.filter(item => item.stock < (item.lowStockAlert || 10));
 
-        // Recent Transactions
         const combined = [
             ...invoices.map((i) => ({ ...i, type: 'Sale', party: i.customerName })),
             ...purchases.map((p) => ({ ...p, type: 'Purchase', party: p.supplierName })),
@@ -274,5 +271,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
