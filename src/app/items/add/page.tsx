@@ -36,7 +36,11 @@ export default function AddItemPage() {
       try {
         const res = await fetch('/api/v1/items/categories');
         const data = await res.json();
-        setExistingCategories(data.data || []);
+        if (data.apiStatus && data.data) {
+            setExistingCategories(data.data);
+        } else {
+            console.error("Failed to fetch categories:", data.errMsg);
+        }
       } catch (error) {
         console.error("Failed to fetch categories", error);
       }
