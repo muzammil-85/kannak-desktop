@@ -12,6 +12,12 @@ import {
     purchaseReturns as samplePurchaseReturns 
 } from './sample-data';
 
+// Helper function to remove 'id' from sample data objects
+const withoutId = (item: any) => {
+    const { id, ...rest } = item;
+    return rest;
+};
+
 class KanakDatabase extends Dexie {
   invoices!: EntityTable<Invoice, 'id'>;
   purchases!: EntityTable<Purchase, 'id'>;
@@ -25,29 +31,30 @@ class KanakDatabase extends Dexie {
 
   constructor() {
     super('kanakDB');
-    this.version(3).stores({
-      invoices: 'id, invoiceNumber, customerId, customerName, date, status',
-      purchases: 'id, purchaseNumber, supplierName, date, status',
-      expenses: 'id, date, category',
-      payments: 'id, date, type, partyName',
-      items: 'id, name, category',
-      parties: 'id, name, type',
-      salesReturns: 'id, returnNumber, customerId, date, status',
-      purchaseReturns: 'id, returnNumber, supplierId, supplierName, date, status',
-      activityLogs: 'id, date, user',
+    this.version(4).stores({
+      invoices: '++id, invoiceNumber, customerId, customerName, date, status',
+      purchases: '++id, purchaseNumber, supplierName, date, status',
+      expenses: '++id, date, category',
+      payments: '++id, date, type, partyName',
+      items: '++id, name, category',
+      parties: '++id, name, type',
+      salesReturns: '++id, returnNumber, customerId, date, status',
+      purchaseReturns: '++id, returnNumber, supplierId, supplierName, date, status',
+      activityLogs: '++id, date, user',
     });
   }
 
   async populate() {
     await this.transaction('rw', this.items, this.parties, this.invoices, this.purchases, this.expenses, this.payments, this.salesReturns, this.purchaseReturns, async () => {
-        await this.items.bulkPut(sampleItems);
-        await this.parties.bulkPut(sampleParties);
-        await this.invoices.bulkPut(sampleInvoices);
-        await this.purchases.bulkPut(samplePurchases);
-        await this.expenses.bulkPut(sampleExpenses);
-        await this.payments.bulkPut(samplePayments);
-        await this.salesReturns.bulkPut(sampleSalesReturns);
-        await this.purchaseReturns.bulkPut(samplePurchaseReturns);
+        // Use map to remove the 'id' field before bulk-adding
+        await this.items.bulkAdd(sampleItems.map(withoutId));
+        await this.parties.bulkAdd(sampleParties.map(withoutId));
+        await this.invoices.bulkAdd(sampleInvoices.map(withoutId));
+        await this.purchases.bulkAdd(samplePurchases.map(withoutId));
+        await this.expenses.bulkAdd(sampleExpenses.map(withoutId));
+        await this.payments.bulkAdd(samplePayments.map(withoutId));
+        await this.salesReturns.bulkAdd(sampleSalesReturns.map(withoutId));
+        await this.purchaseReturns.bulkAdd(samplePurchaseReturns.map(withoutId));
     });
   }
 }
