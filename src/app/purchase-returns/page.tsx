@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { formatCurrency, parties } from '@/lib/data';
+import { formatCurrency } from '@/lib/data';
 import { PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import type { PurchaseReturn, Party } from '@/types';
@@ -16,42 +16,20 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 
 
 export default function PurchaseReturnsPage() {
-  const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>([]);
-  const [suppliers, setSuppliers] = useState<Party[]>([]);
+  const purchaseReturns = useLiveQuery(() => db.purchaseReturns.toArray(), []);
+  const suppliers = useLiveQuery(() => db.parties.where('type').equals('supplier').toArray(), []);
+  
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [returnsRes, suppliersRes] = await Promise.all([
-            fetch('/api/v1/purchase-returns'),
-            fetch('/api/v1/parties?type=supplier')
-        ]);
-        
-        if (!returnsRes.ok || !suppliersRes.ok) {
-            console.error("Failed to fetch data");
-            return;
-        }
-
-        const returnsData = await returnsRes.json();
-        const suppliersData = await suppliersRes.json();
-        
-        setPurchaseReturns(returnsData.data);
-        setSuppliers(suppliersData.data);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      }
-    }
-    
-    fetchData();
-  }, []);
-
   const filteredPurchaseReturns = useMemo(() => {
+    if (!purchaseReturns || !suppliers) return [];
     return purchaseReturns.filter(preturn => {
       // Date filter
       if (dateRange?.from) {
@@ -74,7 +52,7 @@ export default function PurchaseReturnsPage() {
 
       return true;
     });
-  }, [purchaseReturns, dateRange, supplierFilter, statusFilter]);
+  }, [purchaseReturns, suppliers, dateRange, supplierFilter, statusFilter]);
   
   const clearFilters = () => {
     setDateRange(undefined);
@@ -119,7 +97,7 @@ export default function PurchaseReturnsPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Suppliers</SelectItem>
-                            {suppliers.map(supplier => (
+                            {(suppliers || []).map(supplier => (
                                 <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
                             ))}
                         </SelectContent>

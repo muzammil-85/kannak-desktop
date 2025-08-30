@@ -16,41 +16,18 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 
 export default function SalesReturnsPage() {
-  const [salesReturns, setSalesReturns] = useState<SalesReturn[]>([]);
-  const [customers, setCustomers] = useState<Party[]>([]);
+  const salesReturns = useLiveQuery(() => db.salesReturns.toArray(), []);
+  const customers = useLiveQuery(() => db.parties.where('type').equals('customer').toArray(), []);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   
-  useEffect(() => {
-    async function fetchData() {
-        try {
-            const [returnsRes, customersRes] = await Promise.all([
-                fetch('/api/v1/sales-returns'),
-                fetch('/api/v1/parties?type=customer')
-            ]);
-            
-            if (!returnsRes.ok || !customersRes.ok) {
-                console.error("Failed to fetch data");
-                return;
-            }
-
-            const returnsData = await returnsRes.json();
-            const customersData = await customersRes.json();
-            
-            setSalesReturns(returnsData.data);
-            setCustomers(customersData.data);
-        } catch (error) {
-            console.error("Error fetching data:", error);
-        }
-    }
-    
-    fetchData();
-  }, []);
-
   const filteredSalesReturns = useMemo(() => {
+    if (!salesReturns || !customers) return [];
     return salesReturns.filter(sreturn => {
       // Date filter
       if (dateRange?.from) {
@@ -73,7 +50,7 @@ export default function SalesReturnsPage() {
 
       return true;
     });
-  }, [salesReturns, dateRange, customerFilter, statusFilter]);
+  }, [salesReturns, customers, dateRange, customerFilter, statusFilter]);
 
   const clearFilters = () => {
     setDateRange(undefined);
@@ -117,7 +94,7 @@ export default function SalesReturnsPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Customers</SelectItem>
-                            {customers.map(customer => (
+                            {(customers || []).map(customer => (
                                 <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
                             ))}
                         </SelectContent>

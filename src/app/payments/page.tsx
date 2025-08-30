@@ -16,42 +16,27 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 
 export default function PaymentsPage() {
   const [activeTab, setActiveTab] = useState('payment-in');
   
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [customers, setCustomers] = useState<Party[]>([]);
-  const [suppliers, setSuppliers] = useState<Party[]>([]);
+  const payments = useLiveQuery(() => db.payments.toArray(), []);
+  const customers = useLiveQuery(() => db.parties.where('type').equals('customer').toArray(), []);
+  const suppliers = useLiveQuery(() => db.parties.where('type').equals('supplier').toArray(), []);
   
   const [dateRangeIn, setDateRangeIn] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
   
   const [dateRangeOut, setDateRangeOut] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
-
-  useEffect(() => {
-    async function fetchData() {
-        try {
-            const [paymentsRes, customersRes, suppliersRes] = await Promise.all([
-                fetch('/api/v1/payments'),
-                fetch('/api/v1/parties?type=customer'),
-                fetch('/api/v1/parties?type=supplier')
-            ]);
-            if(paymentsRes.ok) setPayments(await paymentsRes.json().then(d => d.data));
-            if(customersRes.ok) setCustomers(await customersRes.json().then(d => d.data));
-            if(suppliersRes.ok) setSuppliers(await suppliersRes.json().then(d => d.data));
-        } catch (error) {
-            console.error("Failed to fetch data", error);
-        }
-    }
-    fetchData();
-  }, []);
   
-  const paymentsIn = useMemo(() => payments.filter((p) => p.type === 'in'), [payments]);
-  const paymentsOut = useMemo(() => payments.filter((p) => p.type === 'out'), [payments]);
+  const paymentsIn = useMemo(() => (payments || []).filter((p) => p.type === 'in'), [payments]);
+  const paymentsOut = useMemo(() => (payments || []).filter((p) => p.type === 'out'), [payments]);
 
   const filteredPaymentsIn = useMemo(() => {
+    if (!paymentsIn || !customers) return [];
     return paymentsIn.filter(payment => {
       // Date filter
       if (dateRangeIn?.from) {
@@ -72,6 +57,7 @@ export default function PaymentsPage() {
   }, [paymentsIn, dateRangeIn, customerFilter, customers]);
 
   const filteredPaymentsOut = useMemo(() => {
+    if (!paymentsOut || !suppliers) return [];
     return paymentsOut.filter(payment => {
       // Date filter
       if (dateRangeOut?.from) {
@@ -144,7 +130,7 @@ export default function PaymentsPage() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Customers</SelectItem>
-                                {customers.map(customer => (
+                                {(customers || []).map(customer => (
                                     <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
                                 ))}
                             </SelectContent>
@@ -205,7 +191,7 @@ export default function PaymentsPage() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Suppliers</SelectItem>
-                                {suppliers.map(supplier => (
+                                {(suppliers || []).map(supplier => (
                                     <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
                                 ))}
                             </SelectContent>

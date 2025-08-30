@@ -25,6 +25,7 @@ import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore,
 import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Payment, Item } from '@/types';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 
 const reportTabs = [
@@ -35,26 +36,21 @@ const reportTabs = [
   { value: 'Cashbook', label: 'Cashbook' },
 ];
 
-type SummaryData = {
-    invoices: Invoice[];
-    purchases: Purchase[];
-    expenses: Expense[];
-    parties: Party[];
-    expenseCategories: string[];
-    salesReturns: SalesReturn[];
-    purchaseReturns: PurchaseReturn[];
-    payments: Payment[];
-    items: Item[];
-};
-
 function ReportsContent() {
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('type') || 'Sales');
   
   // Data state
-  const [summaryData, setSummaryData] = useState<SummaryData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const invoices = useLiveQuery(() => db.invoices.toArray(), []);
+  const purchases = useLiveQuery(() => db.purchases.toArray(), []);
+  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
+  const parties = useLiveQuery(() => db.parties.toArray(), []);
+  const salesReturns = useLiveQuery(() => db.salesReturns.toArray(), []);
+  const purchaseReturns = useLiveQuery(() => db.purchaseReturns.toArray(), []);
+  const payments = useLiveQuery(() => db.payments.toArray(), []);
   
+  const loading = !invoices || !purchases || !expenses || !parties || !salesReturns || !purchaseReturns || !payments;
+
   // State for filters
   const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: startOfMonth(new Date()), to: new Date()});
   const [customerFilter, setCustomerFilter] = useState('all');
@@ -63,82 +59,12 @@ function ReportsContent() {
   const [daybookTypeFilter, setDaybookTypeFilter] = useState('all');
   const [cashbookPartyFilter, setCashbookPartyFilter] = useState('all');
 
-  useEffect(() => {
-    async function fetchData() {
-        setLoading(true);
-        try {
-            const [
-                invoices,
-                purchases,
-                expenses,
-                parties,
-                salesReturns,
-                purchaseReturns,
-                payments,
-                items,
-            ] = await Promise.all([
-                db.invoices.toArray(),
-                db.purchases.toArray(),
-                db.expenses.toArray(),
-                db.parties.toArray(),
-                db.salesReturns.toArray(),
-                db.purchaseReturns.toArray(),
-                db.payments.toArray(),
-                db.items.toArray(),
-            ]);
-
-            const expenseCategories = Array.from(new Set(expenses.map(e => e.category)));
-
-            setSummaryData({
-                invoices,
-                purchases,
-                expenses,
-                parties,
-                expenseCategories,
-                salesReturns,
-                purchaseReturns,
-                payments,
-                items,
-            });
-            
-        } catch (error) {
-            console.error("Failed to fetch reports data:", error);
-            setSummaryData(null); // Set to null on error
-        } finally {
-            setLoading(false);
-        }
-    }
-    fetchData();
-  }, []);
-
-  const invoices = useMemo(() => summaryData?.invoices || [], [summaryData]);
-  const purchases = useMemo(() => summaryData?.purchases || [], [summaryData]);
-  const expenses = useMemo(() => summaryData?.expenses || [], [summaryData]);
-  const parties = useMemo(() => summaryData?.parties || [], [summaryData]);
-  const expenseCategories = useMemo(() => ['all', ...(summaryData?.expenseCategories || [])], [summaryData]);
-  const salesReturns = useMemo(() => summaryData?.salesReturns || [], [summaryData]);
-  const purchaseReturns = useMemo(() => summaryData?.purchaseReturns || [], [summaryData]);
-  const payments = useMemo(() => summaryData?.payments || [], [summaryData]);
   
-  const customers = useMemo(() => {
-    const uniqueCustomers = new Map();
-    parties.filter(p => p.type === 'customer').forEach(p => {
-        if (!uniqueCustomers.has(p.id)) {
-            uniqueCustomers.set(p.id, p);
-        }
-    });
-    return Array.from(uniqueCustomers.values());
-  }, [parties]);
+  const expenseCategories = useMemo(() => ['all', ...Array.from(new Set((expenses || []).map(e => e.category)))], [expenses]);
   
-  const suppliers = useMemo(() => {
-    const uniqueSuppliers = new Map();
-    parties.filter(p => p.type === 'supplier').forEach(p => {
-        if (!uniqueSuppliers.has(p.id)) {
-            uniqueSuppliers.set(p.id, p);
-        }
-    });
-    return Array.from(uniqueSuppliers.values());
-  }, [parties]);
+  const customers = useMemo(() => (parties || []).filter(p => p.type === 'customer'), [parties]);
+  
+  const suppliers = useMemo(() => (parties || []).filter(p => p.type === 'supplier'), [parties]);
 
 
   useEffect(() => {
@@ -149,6 +75,7 @@ function ReportsContent() {
   }, [searchParams]);
   
   const monthlySummary = useMemo(() => {
+    if (loading) return { salesThisMonth: 0, salesLastMonth: 0, purchasesThisMonth: 0, purchasesLastMonth: 0, expensesThisMonth: 0, expensesLastMonth: 0 };
     const now = new Date();
     const thisMonthStart = startOfMonth(now);
     const thisMonthEnd = endOfMonth(now);
@@ -170,7 +97,7 @@ function ReportsContent() {
         expensesThisMonth: calculateTotal(expenses, thisMonthStart, thisMonthEnd),
         expensesLastMonth: calculateTotal(expenses, lastMonthStart, lastMonthEnd),
     }
-  }, [invoices, purchases, expenses]);
+  }, [invoices, purchases, expenses, loading]);
 
   const filterByDate = (items: any[]) => {
     if (!dateRange?.from) return items;
@@ -183,6 +110,7 @@ function ReportsContent() {
   }
 
   const filteredSales = useMemo(() => {
+    if (!invoices) return [];
     let filtered = filterByDate(invoices);
     if (customerFilter !== 'all') {
         filtered = filtered.filter(invoice => invoice.customerId === customerFilter);
@@ -191,6 +119,7 @@ function ReportsContent() {
   }, [invoices, dateRange, customerFilter]);
 
   const filteredSalesReturns = useMemo(() => {
+    if (!salesReturns) return [];
     let filtered = filterByDate(salesReturns);
     if (customerFilter !== 'all') {
         filtered = filtered.filter(sreturn => sreturn.customerId === customerFilter);
@@ -199,6 +128,7 @@ function ReportsContent() {
   }, [salesReturns, dateRange, customerFilter]);
 
   const filteredPurchases = useMemo(() => {
+    if (!purchases) return [];
     let filtered = filterByDate(purchases);
     if (supplierFilter !== 'all') {
         filtered = filtered.filter(purchase => purchase.supplierName === suppliers.find(s => s.id === supplierFilter)?.name);
@@ -207,6 +137,7 @@ function ReportsContent() {
   }, [purchases, dateRange, supplierFilter, suppliers]);
 
   const filteredPurchaseReturns = useMemo(() => {
+    if (!purchaseReturns) return [];
     let filtered = filterByDate(purchaseReturns);
     if (supplierFilter !== 'all') {
         filtered = filtered.filter(preturn => preturn.supplierId === supplierFilter);
@@ -215,6 +146,7 @@ function ReportsContent() {
   }, [purchaseReturns, dateRange, supplierFilter]);
 
   const filteredExpenses = useMemo(() => {
+    if (!expenses) return [];
     let filtered = filterByDate(expenses);
     if (expenseCategoryFilter !== 'all') {
         filtered = filtered.filter(expense => expense.category === expenseCategoryFilter);
@@ -223,6 +155,7 @@ function ReportsContent() {
   }, [expenses, dateRange, expenseCategoryFilter]);
   
   const daybookTransactions = useMemo(() => {
+      if (loading) return [];
       const sales = filterByDate(invoices).map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
       const pur = filterByDate(purchases).map(p => ({...p, type: 'Purchase', doc: p.purchaseNumber, party: p.supplierName}));
       const exp = filterByDate(expenses).map(e => ({...e, type: 'Expense', doc: '', party: e.description}));
@@ -234,9 +167,10 @@ function ReportsContent() {
       }
       
       return combined.sort((a,b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
-  }, [invoices, purchases, expenses, dateRange, daybookTypeFilter]);
+  }, [invoices, purchases, expenses, dateRange, daybookTypeFilter, loading]);
 
   const allCashTransactions = useMemo(() => {
+    if (loading) return [];
     const paymentTxs = payments.map(p => ({
         id: `p-${p.id}`,
         date: p.date,
@@ -254,7 +188,7 @@ function ReportsContent() {
         cashOut: e.amount
     }));
     return [...paymentTxs, ...expenseTxs].sort((a,b) => parse(a.date, 'dd/MM/yyyy', new Date()).getTime() - parse(b.date, 'dd/MM/yyyy', new Date()).getTime());
-  }, [payments, expenses]);
+  }, [payments, expenses, loading]);
   
   const openingBalance = useMemo(() => {
       if (!dateRange?.from) return 0;
@@ -385,10 +319,6 @@ function ReportsContent() {
 
   if (loading) {
       return <LoadingSpinner text="Loading reports..." />;
-  }
-
-  if (!summaryData) {
-      return <EmptyState message="Could not load reports data. Please try again later." />;
   }
 
   return (

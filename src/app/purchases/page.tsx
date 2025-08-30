@@ -16,41 +16,19 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 
 export default function PurchasesPage() {
-  const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [suppliers, setSuppliers] = useState<Party[]>([]);
+  const purchases = useLiveQuery(() => db.purchases.toArray(), []);
+  const suppliers = useLiveQuery(() => db.parties.where('type').equals('supplier').toArray(), []);
+  
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [purchasesRes, suppliersRes] = await Promise.all([
-            fetch('/api/v1/purchases'),
-            fetch('/api/v1/parties?type=supplier')
-        ]);
-
-        if (!purchasesRes.ok || !suppliersRes.ok) {
-            console.error("Failed to fetch data");
-            return;
-        }
-
-        const purchasesData = await purchasesRes.json();
-        const suppliersData = await suppliersRes.json();
-        
-        setPurchases(purchasesData.data);
-        setSuppliers(suppliersData.data);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      }
-    }
-    
-    fetchData();
-  }, []);
-
   const filteredPurchases = useMemo(() => {
+    if (!purchases || !suppliers) return [];
     return purchases.filter(purchase => {
       // Date filter
       if (dateRange?.from) {
@@ -76,7 +54,7 @@ export default function PurchasesPage() {
 
       return true;
     });
-  }, [purchases, dateRange, supplierFilter, statusFilter, suppliers]);
+  }, [purchases, suppliers, dateRange, supplierFilter, statusFilter]);
 
   const clearFilters = () => {
     setDateRange(undefined);
@@ -121,7 +99,7 @@ export default function PurchasesPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Suppliers</SelectItem>
-                            {suppliers.map(supplier => (
+                            {(suppliers || []).map(supplier => (
                                 <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>
                             ))}
                         </SelectContent>
