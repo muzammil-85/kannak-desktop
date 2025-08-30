@@ -11,9 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { useMemo, useState, useEffect } from "react";
 import { useLanguage } from "@/context/language-context";
 import { TranslationKey } from "@/lib/translations";
-import type { Item } from "@/types";
+import type { Item, Invoice, Purchase, Expense, Payment } from "@/types";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { db } from "@/lib/db";
+import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 interface DashboardSummary {
   summaryStats: {
@@ -43,26 +45,89 @@ export default function DashboardPage() {
     async function fetchData() {
       try {
         setLoading(true);
-        const res = await fetch('/api/v1/dashboard/summary');
-        if (!res.ok) {
-            console.error("Failed to fetch dashboard data, API returned an error status.", res.status);
-            setSummaryData(null); // Clear data on error
-            return; 
-        }
-        const data = await res.json();
+        const [invoices, purchases, expenses, payments, items] = await Promise.all([
+          db.invoices.toArray(),
+          db.purchases.toArray(),
+          db.expenses.toArray(),
+          db.payments.toArray(),
+          db.items.toArray(),
+        ]);
         
-        // Map icon string names to component references
-        const statsWithIcons = data.data.summaryStats.map((stat: any) => {
-            const iconMap: {[key: string]: React.ElementType} = {
-                TrendingUp, TrendingDown, ShoppingCart, DollarSign
-            };
-            return {...stat, icon: iconMap[stat.icon] };
+        // Summary Stats Calculation
+        const now = new Date();
+        const thisMonthStart = startOfMonth(now);
+        const thisMonthEnd = endOfMonth(now);
+        const lastMonthStart = startOfMonth(subMonths(now, 1));
+        const lastMonthEnd = endOfMonth(subMonths(now, 1));
+        
+        const filterByDateRange = (arr: any[], start: Date, end: Date) => {
+            return arr.filter(item => {
+                if (!item.date || typeof item.date !== 'string') return false;
+                try {
+                    const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
+                    return isWithinInterval(itemDate, { start, end });
+                } catch (e) {
+                    console.warn(`Could not parse date: "${item.date}" for item ID: ${item.id}`);
+                    return false;
+                }
+            })
+        }
+        
+        const calculateTotal = (arr: any[]) => arr.reduce((sum, item) => sum + item.amount, 0);
+
+        const salesThisMonth = calculateTotal(filterByDateRange(invoices, thisMonthStart, thisMonthEnd));
+        const salesLastMonth = calculateTotal(filterByDateRange(invoices, lastMonthStart, lastMonthEnd));
+        const purchasesThisMonth = calculateTotal(filterByDateRange(purchases, thisMonthStart, thisMonthEnd));
+        const purchasesLastMonth = calculateTotal(filterByDateRange(purchases, lastMonthStart, lastMonthEnd));
+        const expensesThisMonth = calculateTotal(filterByDateRange(expenses, thisMonthStart, thisMonthEnd));
+        const expensesLastMonth = calculateTotal(filterByDateRange(expenses, lastMonthStart, lastMonthEnd));
+        const paymentsInThisMonth = calculateTotal(filterByDateRange(payments.filter(p => p.type === 'in'), thisMonthStart, thisMonthEnd));
+        const paymentsInLastMonth = calculateTotal(filterByDateRange(payments.filter(p => p.type === 'in'), lastMonthStart, lastMonthEnd));
+
+        const getChange = (current: number, previous: number) => {
+            if (previous === 0) return current > 0 ? 100 : 0;
+            return ((current - previous) / previous) * 100;
+        };
+
+        const summaryStats = [
+          { titleKey: "thisMonthsSales" as TranslationKey, value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500", change: getChange(salesThisMonth, salesLastMonth) },
+          { titleKey: "thisMonthsPurchases" as TranslationKey, value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500", change: getChange(purchasesThisMonth, purchasesLastMonth) },
+          { titleKey: "thisMonthsExpenses" as TranslationKey, value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500", change: getChange(expensesThisMonth, expensesLastMonth) },
+          { titleKey: "thisMonthsPaymentsIn" as TranslationKey, value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
+        ];
+        
+        // Low Stock Items
+        const lowStockItems = items.filter(item => item.stock < (item.lowStockAlert || 10));
+
+        // Recent Transactions
+        const combined = [
+            ...invoices.map((i) => ({ ...i, type: 'Sale', party: i.customerName })),
+            ...purchases.map((p) => ({ ...p, type: 'Purchase', party: p.supplierName })),
+            ...expenses.map((e) => ({ ...e, type: 'Expense', party: e.description })),
+        ];
+        
+        const recentTransactions = combined
+          .sort((a, b) => {
+              try {
+                  if (a.date && b.date) {
+                    return parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()
+                  }
+                  return 0;
+              } catch(e) {
+                  console.warn(`Could not sort transactions due to invalid date.`);
+                  return 0;
+              }
+          })
+          .slice(0, 5);
+
+        setSummaryData({
+          summaryStats,
+          lowStockItems,
+          recentTransactions,
         });
 
-        setSummaryData({ ...data.data, summaryStats: statsWithIcons });
-
       } catch (error) {
-        console.error("Failed to fetch dashboard data.", error);
+        console.error("Failed to fetch and process dashboard data.", error);
         setSummaryData(null);
       } finally {
         setLoading(false);
@@ -139,7 +204,7 @@ export default function DashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {lowStockItems.length > 0 ? lowStockItems.map((item) => (
+                {lowStockItems.length > 0 ? lowStockItems.slice(0, 5).map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
                       <div className="font-medium">{item.name}</div>
@@ -209,3 +274,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    
