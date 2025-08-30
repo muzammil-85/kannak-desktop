@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -21,25 +21,16 @@ import { Input } from '@/components/ui/input';
 import type { Party } from '@/types';
 import { EmptyState } from '@/components/ui/empty-state';
 import { db } from '@/lib/db';
+import { useLiveQuery } from 'dexie-react-hooks';
 
 export default function PartiesPage() {
   const [activeTab, setActiveTab] = useState('customers');
   const [searchQuery, setSearchQuery] = useState('');
-  const [parties, setParties] = useState<Party[]>([]);
-
-  useEffect(() => {
-    async function fetchParties() {
-        try {
-            const dbParties = await db.parties.toArray();
-            setParties(dbParties);
-        } catch (error) {
-            console.error("Failed to fetch parties:", error);
-        }
-    }
-    fetchParties();
-  }, []);
+  
+  const parties = useLiveQuery(() => db.parties.toArray(), []);
 
   const filteredParties = useMemo(() => {
+    if (!parties) return [];
     return parties.filter(party => 
         party.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (party.phone && party.phone.toLowerCase().includes(searchQuery.toLowerCase())) ||

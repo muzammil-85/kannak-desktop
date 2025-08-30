@@ -22,31 +22,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
 import { db } from '@/lib/db';
+import { useLiveQuery } from 'dexie-react-hooks';
 
 export default function ItemsPage() {
-  const [items, setItems] = useState<Item[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState('all-items');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const dbItems = await db.items.toArray();
-        setItems(dbItems);
-        const dbCategories = Array.from(new Set(dbItems.map(i => i.category)));
-        setCategories(['all', ...dbCategories]);
-      } catch (error) {
-        console.error("Error fetching data from db:", error);
-      }
-    }
-    fetchData();
-  }, []);
+  const items = useLiveQuery(() => db.items.toArray(), []);
+  const categories = useLiveQuery(() => 
+    db.items.orderBy('category').uniqueKeys(keys => ['all', ...keys as string[]])
+  , []) || ['all'];
   
-  const lowStockItems = useMemo(() => items.filter(item => item.stock < (item.lowStockAlert || 10)), [items]);
+  const lowStockItems = useMemo(() => (items || []).filter(item => item.stock < (item.lowStockAlert || 10)), [items]);
 
   const filteredItems = useMemo(() => {
+    if (!items) return [];
     const sourceItems = activeTab === 'all-items' ? items : lowStockItems;
     return sourceItems.filter(item => {
         const searchMatch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -181,7 +172,7 @@ function ItemTable({ items, showStockBadge = false }: { items: any[], showStockB
         </TableRow>
       </TableHeader>
       <TableBody>
-        {items.length > 0 ? items.map((item) => (
+        {items && items.length > 0 ? items.map((item) => (
           <TableRow key={`${item.id}-${item.name}`}>
             <TableCell className="font-medium">{item.name}</TableCell>
             <TableCell>{item.category}</TableCell>

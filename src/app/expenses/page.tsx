@@ -26,6 +26,8 @@ import type { DateRange } from 'react-day-picker';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 
 function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Expense) => void }) {
   const [open, setOpen] = useState(false);
@@ -33,24 +35,12 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
-  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
+  
+  const expenseCategories = useLiveQuery(() => 
+    db.expenses.orderBy('category').uniqueKeys(keys => ['all', ...keys as string[]])
+  , []) || ['all'];
 
   const { toast } = useToast();
-
-  useEffect(() => {
-    async function fetchCategories() {
-        try {
-            const res = await fetch('/api/v1/expenses/categories');
-            if(res.ok) {
-                const data = await res.json();
-                setExpenseCategories(data.data);
-            }
-        } catch (error) {
-            console.error("Failed to fetch categories", error);
-        }
-    }
-    fetchCategories();
-  }, []);
 
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDescription = e.target.value;
@@ -58,17 +48,18 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
   };
   
   const handleCategoryFocus = () => {
-    setCategorySuggestions(expenseCategories);
+    setCategorySuggestions(expenseCategories.filter(c => c !== 'all'));
   };
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setCategory(value);
+    const allCats = expenseCategories.filter(c => c !== 'all');
     if (value.length > 0) {
-      const filtered = expenseCategories.filter(cat => cat.toLowerCase().includes(value.toLowerCase()));
+      const filtered = allCats.filter(cat => cat.toLowerCase().includes(value.toLowerCase()));
       setCategorySuggestions(filtered);
     } else {
-      setCategorySuggestions(expenseCategories);
+      setCategorySuggestions(allCats);
     }
   }
 
@@ -83,7 +74,7 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
       return;
     }
     
-    const expenseData = {
+    const expenseData: Omit<Expense, 'id'> = {
         description,
         category,
         amount: parseFloat(amount),
@@ -91,26 +82,8 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
     };
 
     try {
-        const response = await fetch('/api/v1/expenses/create', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(expenseData),
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.errMsg || 'Failed to save expense.');
-        }
-
-        const newExpense = await response.json();
-        onExpenseAdded(newExpense.data);
-
-        if (!expenseCategories.find(c => c.toLowerCase() === category.toLowerCase())) {
-            setExpenseCategories([...expenseCategories, category]);
-        }
-
+        await db.expenses.add(expenseData as Expense);
+        
         toast({ title: 'Expense Saved', description: 'Your expense has been logged successfully.' });
         setOpen(false);
         setDescription('');
@@ -184,50 +157,20 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
 }
 
 export default function ExpensesPage() {
-  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
 
-  const fetchExpenses = useCallback(async () => {
-    try {
-      const response = await fetch('/api/v1/expenses');
-      if (!response.ok) {
-        throw new Error('Failed to fetch expenses');
-      }
-      const data = await response.json();
-      setExpenses(data.data);
-    } catch (error) {
-      console.error(error);
-    }
-  }, []);
-
-  const fetchExpenseCategories = useCallback(async () => {
-    try {
-      const response = await fetch('/api/v1/expenses/categories');
-      if (!response.ok) {
-        throw new Error('Failed to fetch expense categories');
-      }
-      const data = await response.json();
-      setExpenseCategories(['all', ...data.data]);
-    } catch (error) {
-      console.error(error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchExpenses();
-    fetchExpenseCategories();
-  }, [fetchExpenses, fetchExpenseCategories]);
+  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
+  const expenseCategories = useLiveQuery(() => 
+    db.expenses.orderBy('category').uniqueKeys(keys => ['all', ...keys as string[]])
+  , []) || ['all'];
 
   const handleExpenseAdded = (newExpense: Expense) => {
-    setExpenses(prevExpenses => [newExpense, ...prevExpenses]);
-    if (!expenseCategories.includes(newExpense.category)) {
-      setExpenseCategories(prev => [...prev, newExpense.category]);
-    }
+    // LiveQuery will update the list automatically
   };
   
   const filteredExpenses = useMemo(() => {
+    if (!expenses) return [];
     return expenses.filter(expense => {
       // Date filter
       if (dateRange?.from) {

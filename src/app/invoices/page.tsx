@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,32 +17,19 @@ import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
 import { db } from '@/lib/db';
+import { useLiveQuery } from 'dexie-react-hooks';
 
 export default function InvoicesPage() {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [customers, setCustomers] = useState<Party[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [invoicesData, customersData] = await Promise.all([
-          db.invoices.toArray(),
-          db.parties.where('type').equals('customer').toArray()
-        ]);
-        setInvoices(invoicesData || []);
-        setCustomers(customersData || []);
-      } catch (error) {
-        console.error("Error fetching data from db:", error);
-      }
-    }
-    
-    fetchData();
-  }, []);
+  const invoices = useLiveQuery(() => db.invoices.toArray());
+  const customers = useLiveQuery(() => db.parties.where('type').equals('customer').toArray());
 
   const filteredInvoices = useMemo(() => {
+    if (!invoices) return [];
+
     return invoices.filter(invoice => {
       // Date filter
       if (dateRange?.from) {
@@ -110,7 +97,7 @@ export default function InvoicesPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Customers</SelectItem>
-                            {customers.map(customer => (
+                            {(customers || []).map(customer => (
                                 <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>
                             ))}
                         </SelectContent>
@@ -149,7 +136,7 @@ export default function InvoicesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredInvoices.length > 0 ? filteredInvoices.map((invoice) => (
+            {filteredInvoices && filteredInvoices.length > 0 ? filteredInvoices.map((invoice) => (
               <TableRow key={invoice.id}>
                 <TableCell className="font-medium">
                   <Link href={`/invoices/add?invoiceNumber=${invoice.invoiceNumber}`} className="text-primary hover:underline">
