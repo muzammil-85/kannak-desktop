@@ -19,7 +19,7 @@ export async function POST(request: Request) {
         const balance = body.balance || 0;
 
         // Use a more robust way to generate a unique ID
-        const newId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const newId = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
         const newParty: Party = {
             id: newId,

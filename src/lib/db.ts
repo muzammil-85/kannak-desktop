@@ -25,32 +25,29 @@ class KanakDatabase extends Dexie {
 
   constructor() {
     super('kanakDB');
-    this.version(2).stores({
-      invoices: '++id, invoiceNumber, customerId, customerName, date, status',
-      purchases: '++id, purchaseNumber, supplierName, date, status',
-      expenses: '++id, date, category',
-      payments: '++id, date, type, partyName',
-      items: '++id, name, category',
-      parties: '++id, name, type',
-      salesReturns: '++id, returnNumber, customerId, date, status',
-      purchaseReturns: '++id, returnNumber, supplierId, supplierName, date, status',
-      activityLogs: '++id, date, user',
+    this.version(3).stores({
+      invoices: 'id, invoiceNumber, customerId, customerName, date, status',
+      purchases: 'id, purchaseNumber, supplierName, date, status',
+      expenses: 'id, date, category',
+      payments: 'id, date, type, partyName',
+      items: 'id, name, category',
+      parties: 'id, name, type',
+      salesReturns: 'id, returnNumber, customerId, date, status',
+      purchaseReturns: 'id, returnNumber, supplierId, supplierName, date, status',
+      activityLogs: 'id, date, user',
     });
   }
 
   async populate() {
     await this.transaction('rw', this.items, this.parties, this.invoices, this.purchases, this.expenses, this.payments, this.salesReturns, this.purchaseReturns, async () => {
-        // Remove 'id' property from sample data to allow Dexie to auto-increment
-        await this.items.bulkAdd(sampleItems.map(({id, ...rest}) => rest));
-        await this.parties.bulkAdd(sampleParties.map(({id, ...rest}) => rest));
-        
-        // The following depend on the above, so they are not populated initially.
-        // await this.invoices.bulkPut(sampleInvoices);
-        // await this.purchases.bulkPut(samplePurchases);
-        // await this.expenses.bulkPut(sampleExpenses);
-        // await this.payments.bulkPut(samplePayments);
-        // await this.salesReturns.bulkPut(sampleSalesReturns);
-        // await this.purchaseReturns.bulkPut(samplePurchaseReturns);
+        await this.items.bulkPut(sampleItems);
+        await this.parties.bulkPut(sampleParties);
+        await this.invoices.bulkPut(sampleInvoices);
+        await this.purchases.bulkPut(samplePurchases);
+        await this.expenses.bulkPut(sampleExpenses);
+        await this.payments.bulkPut(samplePayments);
+        await this.salesReturns.bulkPut(sampleSalesReturns);
+        await this.purchaseReturns.bulkPut(samplePurchaseReturns);
     });
   }
 }
@@ -58,9 +55,13 @@ class KanakDatabase extends Dexie {
 export const db = new KanakDatabase();
 
 db.on('ready', async () => {
-  const itemCount = await db.items.count();
-  if (itemCount === 0) {
-    console.log("Database is empty, populating with sample data...");
-    await db.populate();
+  try {
+    const itemCount = await db.items.count();
+    if (itemCount === 0) {
+      console.log("Database is empty, populating with sample data...");
+      await db.populate();
+    }
+  } catch (error) {
+    console.error("Failed to initialize and populate database:", error);
   }
 });
