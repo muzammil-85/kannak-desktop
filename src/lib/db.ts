@@ -25,7 +25,7 @@ class KanakDatabase extends Dexie {
 
   constructor() {
     super('kanakDB');
-    this.version(1).stores({
+    this.version(2).stores({
       invoices: '++id, invoiceNumber, customerId, customerName, date, status',
       purchases: '++id, purchaseNumber, supplierName, date, status',
       expenses: '++id, date, category',
@@ -33,7 +33,7 @@ class KanakDatabase extends Dexie {
       items: '++id, name, category',
       parties: '++id, name, type',
       salesReturns: '++id, returnNumber, customerId, date, status',
-      purchaseReturns: '++id, returnNumber, supplierId, date, status',
+      purchaseReturns: '++id, returnNumber, supplierId, supplierName, date, status',
       activityLogs: '++id, date, user',
     });
   }
