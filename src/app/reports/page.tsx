@@ -40,13 +40,13 @@ function ReportsContent() {
   const [activeTab, setActiveTab] = useState(searchParams.get('type') || 'Sales');
   
   // Data state
-  const invoices = useLiveQuery(() => db.invoices.toArray(), []);
-  const purchases = useLiveQuery(() => db.purchases.toArray(), []);
-  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
-  const parties = useLiveQuery(() => db.parties.toArray(), []);
-  const salesReturns = useLiveQuery(() => db.salesReturns.toArray(), []);
-  const purchaseReturns = useLiveQuery(() => db.purchaseReturns.toArray(), []);
-  const payments = useLiveQuery(() => db.payments.toArray(), []);
+  const invoices = useLiveQuery(() => db.invoices.toArray());
+  const purchases = useLiveQuery(() => db.purchases.toArray());
+  const expenses = useLiveQuery(() => db.expenses.toArray());
+  const parties = useLiveQuery(() => db.parties.toArray());
+  const salesReturns = useLiveQuery(() => db.salesReturns.toArray());
+  const purchaseReturns = useLiveQuery(() => db.purchaseReturns.toArray());
+  const payments = useLiveQuery(() => db.payments.toArray());
   
   const loading = !invoices || !purchases || !expenses || !parties || !salesReturns || !purchaseReturns || !payments;
 
