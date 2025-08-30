@@ -12,7 +12,7 @@ import {
     purchaseReturns as samplePurchaseReturns 
 } from './sample-data';
 
-// Helper function to remove 'id' from sample data objects
+// Helper function to remove 'id' from sample data objects for auto-incrementing tables
 const withoutId = (item: any) => {
     const { id, ...rest } = item;
     return rest;
@@ -45,8 +45,16 @@ class KanakDatabase extends Dexie {
   }
 
   async populate() {
+    // Check if data already exists
+    const itemCount = await this.items.count();
+    if (itemCount > 0) {
+      console.log("Database already populated.");
+      return;
+    }
+    
     console.log("Populating database with sample data...");
     await this.transaction('rw', this.tables, async () => {
+        // Use bulkAdd for tables with auto-incrementing keys, and ensure IDs are removed from sample data
         await this.items.bulkAdd(sampleItems.map(withoutId));
         await this.parties.bulkAdd(sampleParties.map(withoutId));
         await this.invoices.bulkAdd(sampleInvoices.map(withoutId));

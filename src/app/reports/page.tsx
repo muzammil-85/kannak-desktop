@@ -61,19 +61,8 @@ function ReportsContent() {
   
   const expenseCategories = useMemo(() => ['all', ...Array.from(new Set((expenses || []).map(e => e.category)))], [expenses]);
   
-  const customers = useMemo(() => {
-    if (!parties) return [];
-    const customerParties = parties.filter(p => p.type === 'customer');
-    const uniqueCustomers = Array.from(new Map(customerParties.map(item => [item.id, item])).values());
-    return uniqueCustomers;
-  }, [parties]);
-  
-  const suppliers = useMemo(() => {
-    if (!parties) return [];
-    const supplierParties = parties.filter(p => p.type === 'supplier');
-    const uniqueSuppliers = Array.from(new Map(supplierParties.map(item => [item.id, item])).values());
-    return uniqueSuppliers;
-  }, [parties]);
+  const customers = useMemo(() => (parties || []).filter(p => p.type === 'customer'), [parties]);
+  const suppliers = useMemo(() => (parties || []).filter(p => p.type === 'supplier'), [parties]);
 
 
   useEffect(() => {
