@@ -1,12 +1,17 @@
 
 import { NextResponse } from 'next/server';
-import { invoices, purchases, expenses, payments, items } from '@/lib/data';
-import type { Invoice, Purchase, Expense, Payment, Item } from '@/types';
+import { db } from '@/lib/db';
 import { formatCurrency } from '@/lib/data';
 import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 export async function GET() {
   try {
+    const invoices = await db.invoices.toArray();
+    const purchases = await db.purchases.toArray();
+    const expenses = await db.expenses.toArray();
+    const payments = await db.payments.toArray();
+    const items = await db.items.toArray();
+
     // Summary Stats Calculation
     const now = new Date();
     const thisMonthStart = startOfMonth(now);
@@ -57,9 +62,9 @@ export async function GET() {
 
     // Recent Transactions
     const combined = [
-        ...invoices.map((i: Invoice) => ({ ...i, type: 'Sale', party: i.customerName })),
-        ...purchases.map((p: Purchase) => ({ ...p, type: 'Purchase', party: p.supplierName })),
-        ...expenses.map((e: Expense) => ({ ...e, type: 'Expense', party: e.description })),
+        ...invoices.map((i) => ({ ...i, type: 'Sale', party: i.customerName })),
+        ...purchases.map((p) => ({ ...p, type: 'Purchase', party: p.supplierName })),
+        ...expenses.map((e) => ({ ...e, type: 'Expense', party: e.description })),
     ];
     
     const recentTransactions = combined

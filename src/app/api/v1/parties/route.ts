@@ -1,16 +1,17 @@
 
 import { NextResponse } from 'next/server';
-import { parties } from '@/lib/data';
-import type { Party } from '@/types';
+import { db } from '@/lib/db';
 
 export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
         const type = searchParams.get('type');
 
-        let filteredParties = parties;
+        let filteredParties;
         if (type) {
-            filteredParties = parties.filter(p => p.type === type);
+            filteredParties = await db.parties.where('type').equals(type).toArray();
+        } else {
+            filteredParties = await db.parties.toArray();
         }
 
         return NextResponse.json({

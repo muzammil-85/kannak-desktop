@@ -1,10 +1,10 @@
 
 import { NextResponse } from 'next/server';
-import { purchaseReturns } from '@/lib/data';
-import type { PurchaseReturn } from '@/types';
+import { db } from '@/lib/db';
 
 export async function GET() {
   try {
+    const purchaseReturns = await db.purchaseReturns.toArray();
     return NextResponse.json({
         apiStatus: true,
         apiStatusCode: 200,
