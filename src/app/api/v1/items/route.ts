@@ -1,15 +1,10 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { items } from '@/lib/data';
 import type { Item } from '@/types';
 
 export async function GET() {
   try {
-    const itemsCollection = collection(db, 'items');
-    const itemSnapshot = await getDocs(itemsCollection);
-    const items: Item[] = itemSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Item));
-    
     return NextResponse.json({
         apiStatus: true,
         apiStatusCode: 200,

@@ -1,7 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { parties } from '@/lib/data';
 import type { Party } from '@/types';
 
 export async function GET(request: Request) {
@@ -9,21 +8,15 @@ export async function GET(request: Request) {
         const { searchParams } = new URL(request.url);
         const type = searchParams.get('type');
 
-        const partiesCollection = collection(db, 'parties');
-        let q;
+        let filteredParties = parties;
         if (type) {
-            q = query(partiesCollection, where('type', '==', type));
-        } else {
-            q = query(partiesCollection);
+            filteredParties = parties.filter(p => p.type === type);
         }
-        
-        const partySnapshot = await getDocs(q);
-        const parties: Party[] = partySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Party));
 
         return NextResponse.json({
             apiStatus: true,
             apiStatusCode: 200,
-            data: parties,
+            data: filteredParties,
             errMsg: "",
         });
 

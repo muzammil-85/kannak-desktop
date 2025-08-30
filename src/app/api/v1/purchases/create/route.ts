@@ -1,7 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { purchases } from '@/lib/data';
 import type { Purchase } from '@/types';
 
 export async function POST(request: Request) {
@@ -18,14 +17,14 @@ export async function POST(request: Request) {
             }, { status: 400 });
         }
 
-        const newPurchaseData: Omit<Purchase, 'id'> = {
+        const newPurchase: Purchase = {
+            id: (purchases.length + 1).toString(),
             ...body,
             status: body.status || 'Unpaid',
             description: body.description || '',
         };
 
-        const docRef = await addDoc(collection(db, "purchases"), newPurchaseData);
-        const newPurchase = { id: docRef.id, ...newPurchaseData };
+        purchases.push(newPurchase);
 
         return NextResponse.json({
             apiStatus: true,

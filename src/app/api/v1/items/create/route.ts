@@ -1,7 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { items } from '@/lib/data';
 import type { Item } from '@/types';
 
 export async function POST(request: Request) {
@@ -18,7 +17,8 @@ export async function POST(request: Request) {
             }, { status: 400 });
         }
 
-        const newItemData: Omit<Item, 'id'> = {
+        const newItem: Item = {
+            id: (items.length + 1).toString(),
             name: body.name,
             category: body.category,
             price: parseFloat(body.price),
@@ -30,9 +30,8 @@ export async function POST(request: Request) {
             cgst: body.cgst,
             igst: body.igst,
         };
-
-        const docRef = await addDoc(collection(db, "items"), newItemData);
-        const newItem = { id: docRef.id, ...newItemData };
+        
+        items.push(newItem);
 
         return NextResponse.json({
             apiStatus: true,

@@ -1,7 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { parties } from '@/lib/data';
 import type { Party } from '@/types';
 
 export async function POST(request: Request) {
@@ -19,7 +18,8 @@ export async function POST(request: Request) {
         
         const balance = body.balance || 0;
 
-        const newPartyData: Omit<Party, 'id'> = {
+        const newParty: Party = {
+            id: (parties.length + 1).toString(),
             name: body.name,
             type: body.type,
             phone: body.phone,
@@ -28,8 +28,7 @@ export async function POST(request: Request) {
             balance: balance,
         };
 
-        const docRef = await addDoc(collection(db, "parties"), newPartyData);
-        const newParty = { id: docRef.id, ...newPartyData };
+        parties.push(newParty);
 
         return NextResponse.json({
             apiStatus: true,

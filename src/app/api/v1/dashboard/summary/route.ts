@@ -1,37 +1,12 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { invoices, purchases, expenses, payments, items } from '@/lib/data';
 import type { Invoice, Purchase, Expense, Payment, Item } from '@/types';
 import { formatCurrency } from '@/lib/data';
 import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
-async function getCollectionData(collectionName: string) {
-    try {
-        const snapshot = await getDocs(collection(db, collectionName));
-        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    } catch (error) {
-        console.warn(`Warning: Could not fetch collection '${collectionName}'. It might not exist yet.`, error);
-        return []; // Return empty array if collection doesn't exist or another error occurs
-    }
-}
-
 export async function GET() {
   try {
-    const [
-      invoices,
-      purchases,
-      expenses,
-      payments,
-      items,
-    ] = await Promise.all([
-      getCollectionData('invoices') as Promise<Invoice[]>,
-      getCollectionData('purchases') as Promise<Purchase[]>,
-      getCollectionData('expenses') as Promise<Expense[]>,
-      getCollectionData('payments') as Promise<Payment[]>,
-      getCollectionData('items') as Promise<Item[]>,
-    ]);
-
     // Summary Stats Calculation
     const now = new Date();
     const thisMonthStart = startOfMonth(now);

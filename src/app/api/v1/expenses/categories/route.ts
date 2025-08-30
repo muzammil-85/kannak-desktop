@@ -1,14 +1,10 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { expenses } from '@/lib/data';
 import type { Expense } from '@/types';
 
 export async function GET() {
   try {
-    const expensesCollection = collection(db, 'expenses');
-    const expenseSnapshot = await getDocs(expensesCollection);
-    const expenses: Expense[] = expenseSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
     const categories = Array.from(new Set(expenses.map(e => e.category)));
     
     return NextResponse.json({

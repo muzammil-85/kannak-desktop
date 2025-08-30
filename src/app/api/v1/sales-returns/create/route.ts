@@ -1,7 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { salesReturns } from '@/lib/data';
 import type { SalesReturn } from '@/types';
 
 export async function POST(request: Request) {
@@ -18,15 +17,14 @@ export async function POST(request: Request) {
             }, { status: 400 });
         }
 
-        const newSalesReturnData: Omit<SalesReturn, 'id'> = {
+        const newSalesReturn: SalesReturn = {
+            id: (salesReturns.length + 1).toString(),
             ...body,
             status: 'Pending', // Default status
             description: body.description || '',
         };
 
-        const docRef = await addDoc(collection(db, "salesReturns"), newSalesReturnData);
-        const newSalesReturn = { id: docRef.id, ...newSalesReturnData };
-
+        salesReturns.push(newSalesReturn);
 
         return NextResponse.json({
             apiStatus: true,

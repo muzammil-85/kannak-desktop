@@ -1,7 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { expenses } from '@/lib/data';
 import type { Expense } from '@/types';
 
 export async function POST(request: Request) {
@@ -20,14 +19,13 @@ export async function POST(request: Request) {
                 errMsg: "Missing required fields."
             }, { status: 400 });
         }
-
-        const newExpenseData: Omit<Expense, 'id'> = { ...body };
         
-        console.log("Attempting to add document to Firestore...");
-        const docRef = await addDoc(collection(db, "expenses"), newExpenseData);
-        console.log("Document successfully written with ID:", docRef.id);
+        const newExpense: Expense = {
+          id: (expenses.length + 1).toString(),
+          ...body,
+        };
 
-        const newExpense = { id: docRef.id, ...newExpenseData };
+        expenses.push(newExpense);
 
         return NextResponse.json({
             apiStatus: true,
@@ -38,10 +36,6 @@ export async function POST(request: Request) {
 
     } catch (error) {
         console.error("Error creating expense in API route:", error);
-        // Check if it's a Firestore-specific error
-        if (error instanceof Error && 'code' in error) {
-             console.error("Firestore error code:", (error as any).code);
-        }
         return NextResponse.json({
             apiStatus: false,
             apiStatusCode: 500,
