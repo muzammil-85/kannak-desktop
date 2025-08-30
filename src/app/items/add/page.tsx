@@ -11,6 +11,8 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useSettings } from '@/context/settings-context';
+import { db } from '@/lib/db';
+import type { Item } from '@/types';
 
 export default function AddItemPage() {
   const router = useRouter();
@@ -33,13 +35,11 @@ export default function AddItemPage() {
   useEffect(() => {
     async function fetchCategories() {
       try {
-        const res = await fetch('/api/v1/items/categories');
-        if (res.ok) {
-          const data = await res.json();
-          setExistingCategories(data.data);
-        }
+        const items = await db.items.toArray();
+        const categories = Array.from(new Set(items.map(i => i.category)));
+        setExistingCategories(categories);
       } catch (error) {
-        console.error("Failed to fetch categories", error);
+        console.error("Failed to fetch categories from db", error);
       }
     }
     fetchCategories();
@@ -74,7 +74,7 @@ export default function AddItemPage() {
         return;
     }
 
-    const itemData = {
+    const itemData: Omit<Item, 'id'> = {
       name,
       category,
       price: parseFloat(price),
@@ -88,20 +88,9 @@ export default function AddItemPage() {
     };
 
     try {
-      const response = await fetch('/api/v1/items/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(itemData),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.errMsg || 'Failed to save item.');
-      }
-
+      await db.items.add(itemData as Item);
       toast({ title: 'Item Saved', description: 'Your new item has been created successfully.' });
       router.push('/items');
-
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
       toast({ variant: 'destructive', title: 'Error', description: errorMessage });

@@ -1,6 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { items } from '@/lib/data';
+import { db } from '@/lib/db';
 import type { Item } from '@/types';
 
 export async function POST(request: Request) {
@@ -17,8 +17,7 @@ export async function POST(request: Request) {
             }, { status: 400 });
         }
 
-        const newItem: Item = {
-            id: (items.length + 1).toString(),
+        const newItemData: Omit<Item, 'id'> = {
             name: body.name,
             category: body.category,
             price: parseFloat(body.price),
@@ -31,7 +30,8 @@ export async function POST(request: Request) {
             igst: body.igst,
         };
         
-        items.push(newItem);
+        const newId = await db.items.add(newItemData as Item);
+        const newItem = await db.items.get(newId);
 
         return NextResponse.json({
             apiStatus: true,

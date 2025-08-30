@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
+import { db } from '@/lib/db';
 
 export default function ItemsPage() {
   const [items, setItems] = useState<Item[]>([]);
@@ -32,21 +33,12 @@ export default function ItemsPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [itemsRes, categoriesRes] = await Promise.all([
-          fetch('/api/v1/items'),
-          fetch('/api/v1/items/categories')
-        ]);
-
-        if (itemsRes.ok) {
-          const itemsData = await itemsRes.json();
-          setItems(itemsData.data);
-        }
-        if (categoriesRes.ok) {
-          const categoriesData = await categoriesRes.json();
-          setCategories(['all', ...categoriesData.data]);
-        }
+        const dbItems = await db.items.toArray();
+        setItems(dbItems);
+        const dbCategories = Array.from(new Set(dbItems.map(i => i.category)));
+        setCategories(['all', ...dbCategories]);
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching data from db:", error);
       }
     }
     fetchData();
