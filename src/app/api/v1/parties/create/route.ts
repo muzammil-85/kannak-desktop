@@ -1,6 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { parties } from '@/lib/data';
+import { db } from '@/lib/db';
 import type { Party } from '@/types';
 
 export async function POST(request: Request) {
@@ -18,8 +18,11 @@ export async function POST(request: Request) {
         
         const balance = body.balance || 0;
 
+        // Use a more robust way to generate a unique ID
+        const newId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
         const newParty: Party = {
-            id: (parties.length + 1).toString(),
+            id: newId,
             name: body.name,
             type: body.type,
             phone: body.phone,
@@ -28,7 +31,7 @@ export async function POST(request: Request) {
             balance: balance,
         };
 
-        parties.push(newParty);
+        await db.parties.add(newParty);
 
         return NextResponse.json({
             apiStatus: true,

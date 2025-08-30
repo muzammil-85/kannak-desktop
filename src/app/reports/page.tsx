@@ -120,8 +120,26 @@ function ReportsContent() {
   const purchaseReturns = useMemo(() => summaryData?.purchaseReturns || [], [summaryData]);
   const payments = useMemo(() => summaryData?.payments || [], [summaryData]);
   
-  const customers = useMemo(() => parties.filter(p => p.type === 'customer'), [parties]);
-  const suppliers = useMemo(() => parties.filter(p => p.type === 'supplier'), [parties]);
+  const customers = useMemo(() => {
+    const uniqueCustomers = new Map();
+    parties.filter(p => p.type === 'customer').forEach(p => {
+        if (!uniqueCustomers.has(p.id)) {
+            uniqueCustomers.set(p.id, p);
+        }
+    });
+    return Array.from(uniqueCustomers.values());
+  }, [parties]);
+  
+  const suppliers = useMemo(() => {
+    const uniqueSuppliers = new Map();
+    parties.filter(p => p.type === 'supplier').forEach(p => {
+        if (!uniqueSuppliers.has(p.id)) {
+            uniqueSuppliers.set(p.id, p);
+        }
+    });
+    return Array.from(uniqueSuppliers.values());
+  }, [parties]);
+
 
   useEffect(() => {
     const type = searchParams.get('type');
