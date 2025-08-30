@@ -130,7 +130,7 @@ function AddInvoiceForm() {
     async function fetchData() {
         const [partiesData, itemsData, invoicesData] = await Promise.all([
             db.parties.where('type').equals('customer').toArray(),
-            db.items.toArray(),
+            db.items.distinct().toArray(),
             db.invoices.toArray()
         ]);
 
@@ -635,3 +635,5 @@ export default function AddInvoicePage() {
         </Suspense>
     )
 }
+
+    
