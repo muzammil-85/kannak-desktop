@@ -128,14 +128,16 @@ function AddInvoiceForm() {
 
   useEffect(() => {
     async function fetchData() {
-        const [partiesData, itemsData, invoicesData] = await Promise.all([
+        const [partiesData, allItems, invoicesData] = await Promise.all([
             db.parties.where('type').equals('customer').toArray(),
-            db.items.distinct().toArray(),
+            db.items.toArray(),
             db.invoices.toArray()
         ]);
 
+        const uniqueItems = Array.from(new Map(allItems.map(item => [item.id, item])).values());
+        
         setParties(partiesData);
-        setItems(itemsData);
+        setItems(uniqueItems);
         setExistingInvoices(invoicesData);
 
         const invoiceNumberParam = searchParams.get('invoiceNumber');
@@ -635,5 +637,7 @@ export default function AddInvoicePage() {
         </Suspense>
     )
 }
+
+    
 
     
