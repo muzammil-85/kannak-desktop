@@ -10,7 +10,7 @@ import {
     payments as samplePayments, 
     salesReturns as sampleSalesReturns, 
     purchaseReturns as samplePurchaseReturns 
-} from './data';
+} from './sample-data';
 
 class KanakDatabase extends Dexie {
   invoices!: EntityTable<Invoice, 'id'>;
@@ -39,14 +39,18 @@ class KanakDatabase extends Dexie {
   }
 
   async populate() {
-    await this.items.bulkPut(sampleItems);
-    await this.parties.bulkPut(sampleParties);
-    await this.invoices.bulkPut(sampleInvoices);
-    await this.purchases.bulkPut(samplePurchases);
-    await this.expenses.bulkPut(sampleExpenses);
-    await this.payments.bulkPut(samplePayments);
-    await this.salesReturns.bulkPut(sampleSalesReturns);
-    await this.purchaseReturns.bulkPut(samplePurchaseReturns);
+    await this.transaction('rw', this.items, this.parties, this.invoices, this.purchases, this.expenses, this.payments, this.salesReturns, this.purchaseReturns, async () => {
+        await this.items.bulkPut(sampleItems.map((item, i) => ({...item, id: (i+1).toString()})));
+        await this.parties.bulkPut(sampleParties.map((party, i) => ({...party, id: (i+1).toString()})));
+        
+        // The following depend on the above, so they are not populated initially.
+        // await this.invoices.bulkPut(sampleInvoices);
+        // await this.purchases.bulkPut(samplePurchases);
+        // await this.expenses.bulkPut(sampleExpenses);
+        // await this.payments.bulkPut(samplePayments);
+        // await this.salesReturns.bulkPut(sampleSalesReturns);
+        // await this.purchaseReturns.bulkPut(samplePurchaseReturns);
+    });
   }
 }
 

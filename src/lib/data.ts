@@ -25,12 +25,7 @@ export const items: Item[] = [
   { id: '7', name: 'Safety Helmet', price: 350, unit: 'pcs', stock: 5, category: 'Safety Gear', lowStockAlert: 5, sgst: 9, cgst: 9 },
 ];
 
-export const parties: Party[] = [
-  { id: '1', name: 'ABC Constructions', type: 'customer', balance: 15000, phone: '9876543210', email: 'contact@abc.com', address: '123 Construction Plaza, Calicut' },
-  { id: '2', name: 'Sree Ram Steels', type: 'supplier', balance: -25000, phone: '9876543211', email: 'sales@sreeramsteels.com', address: '45 Steel Yard, Malappuram' },
-  { id: '3', name: 'Prestige Plumbing', type: 'customer', balance: 7500, phone: '9876543212', email: 'info@prestigeplumbing.in', address: '789 Pipe Road, Kochi' },
-  { id: '4', name: 'Global Paints Inc.', type: 'supplier', balance: -12000, phone: '9876543213', email: 'contact@globalpaints.com', address: 'Paint Tower, Bangalore' },
-];
+export const parties: Party[] = [];
 
 export const invoices: Invoice[] = [
   { id: '1', invoiceNumber: 'INV-001', customerId: '1', customerName: 'ABC Constructions', date: formatDate(subDays(baseDate, 2)), amount: 7500, status: 'Paid', items: [{ itemId: '1', quantity: 10, price: 450, discount: 0, sgst: 9, cgst: 9, igst: 0 }, { itemId: '3', quantity: 1, price: 2000, discount: 0, sgst: 9, cgst: 9, igst: 0 }, { itemId: '5', quantity: 2, price: 500, discount: 0, sgst: 9, cgst: 9, igst: 0 }] },
