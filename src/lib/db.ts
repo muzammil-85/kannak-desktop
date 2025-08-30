@@ -1,7 +1,16 @@
 
 import Dexie, { type EntityTable } from 'dexie';
 import type { Invoice, Purchase, Expense, Payment, Item, Party, SalesReturn, PurchaseReturn, ActivityLog } from '@/types';
-import { items as sampleItems, parties as sampleParties, invoices as sampleInvoices, purchases as samplePurchases, expenses as sampleExpenses, payments as samplePayments, salesReturns as sampleSalesReturns, purchaseReturns as samplePurchaseReturns } from './data';
+import { 
+    items as sampleItems, 
+    parties as sampleParties, 
+    invoices as sampleInvoices, 
+    purchases as samplePurchases, 
+    expenses as sampleExpenses, 
+    payments as samplePayments, 
+    salesReturns as sampleSalesReturns, 
+    purchaseReturns as samplePurchaseReturns 
+} from './data';
 
 class KanakDatabase extends Dexie {
   invoices!: EntityTable<Invoice, 'id'>;
@@ -17,28 +26,36 @@ class KanakDatabase extends Dexie {
   constructor() {
     super('kanakDB');
     this.version(1).stores({
-      invoices: '++id, invoiceNumber, customerName, date, status',
+      invoices: '++id, invoiceNumber, customerId, customerName, date, status',
       purchases: '++id, purchaseNumber, supplierName, date, status',
       expenses: '++id, date, category',
       payments: '++id, date, type, partyName',
       items: '++id, name, category',
       parties: '++id, name, type',
-      salesReturns: '++id, returnNumber, date, status',
-      purchaseReturns: '++id, returnNumber, date, status',
+      salesReturns: '++id, returnNumber, customerId, date, status',
+      purchaseReturns: '++id, returnNumber, supplierId, date, status',
       activityLogs: '++id, date, user',
     });
+  }
+
+  async populate() {
+    await this.items.bulkPut(sampleItems);
+    await this.parties.bulkPut(sampleParties);
+    await this.invoices.bulkPut(sampleInvoices);
+    await this.purchases.bulkPut(samplePurchases);
+    await this.expenses.bulkPut(sampleExpenses);
+    await this.payments.bulkPut(samplePayments);
+    await this.salesReturns.bulkPut(sampleSalesReturns);
+    await this.purchaseReturns.bulkPut(samplePurchaseReturns);
   }
 }
 
 export const db = new KanakDatabase();
 
-db.on('populate', async () => {
-    await db.items.bulkAdd(sampleItems as Item[]);
-    await db.parties.bulkAdd(sampleParties as Party[]);
-    await db.invoices.bulkAdd(sampleInvoices as Invoice[]);
-    await db.purchases.bulkAdd(samplePurchases as Purchase[]);
-    await db.expenses.bulkAdd(sampleExpenses as Expense[]);
-    await db.payments.bulkAdd(samplePayments as Payment[]);
-    await db.salesReturns.bulkAdd(sampleSalesReturns as SalesReturn[]);
-    await db.purchaseReturns.bulkAdd(samplePurchaseReturns as PurchaseReturn[]);
+db.on('ready', async () => {
+  const itemCount = await db.items.count();
+  if (itemCount === 0) {
+    console.log("Database is empty, populating with sample data...");
+    await db.populate();
+  }
 });
