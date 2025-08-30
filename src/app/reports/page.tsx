@@ -22,9 +22,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, startOfMonth, endOfMonth, subMonths, isWithinInterval, isBefore, startOfDay } from 'date-fns';
-import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Payment } from '@/types';
+import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Payment, Item } from '@/types';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { db } from '@/lib/db';
 
 const reportTabs = [
   { value: 'Sales', label: 'Sales' },
@@ -43,6 +44,7 @@ type SummaryData = {
     salesReturns: SalesReturn[];
     purchaseReturns: PurchaseReturn[];
     payments: Payment[];
+    items: Item[];
 };
 
 function ReportsContent() {
@@ -51,6 +53,7 @@ function ReportsContent() {
   
   // Data state
   const [summaryData, setSummaryData] = useState<SummaryData | null>(null);
+  const [loading, setLoading] = useState(true);
   
   // State for filters
   const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: startOfMonth(new Date()), to: new Date()});
@@ -62,17 +65,47 @@ function ReportsContent() {
 
   useEffect(() => {
     async function fetchData() {
+        setLoading(true);
         try {
-            const res = await fetch('/api/v1/reports/summary');
-            if (res.ok) {
-                const result = await res.json();
-                setSummaryData(result.data);
-            } else {
-                 throw new Error('Failed to fetch reports summary');
-            }
+            const [
+                invoices,
+                purchases,
+                expenses,
+                parties,
+                salesReturns,
+                purchaseReturns,
+                payments,
+                items,
+            ] = await Promise.all([
+                db.invoices.toArray(),
+                db.purchases.toArray(),
+                db.expenses.toArray(),
+                db.parties.toArray(),
+                db.salesReturns.toArray(),
+                db.purchaseReturns.toArray(),
+                db.payments.toArray(),
+                db.items.toArray(),
+            ]);
+
+            const expenseCategories = Array.from(new Set(expenses.map(e => e.category)));
+
+            setSummaryData({
+                invoices,
+                purchases,
+                expenses,
+                parties,
+                expenseCategories,
+                salesReturns,
+                purchaseReturns,
+                payments,
+                items,
+            });
             
         } catch (error) {
             console.error("Failed to fetch reports data:", error);
+            setSummaryData(null); // Set to null on error
+        } finally {
+            setLoading(false);
         }
     }
     fetchData();
@@ -82,7 +115,7 @@ function ReportsContent() {
   const purchases = useMemo(() => summaryData?.purchases || [], [summaryData]);
   const expenses = useMemo(() => summaryData?.expenses || [], [summaryData]);
   const parties = useMemo(() => summaryData?.parties || [], [summaryData]);
-  const expenseCategories = useMemo(() => summaryData?.expenseCategories || [], [summaryData]);
+  const expenseCategories = useMemo(() => ['all', ...(summaryData?.expenseCategories || [])], [summaryData]);
   const salesReturns = useMemo(() => summaryData?.salesReturns || [], [summaryData]);
   const purchaseReturns = useMemo(() => summaryData?.purchaseReturns || [], [summaryData]);
   const payments = useMemo(() => summaryData?.payments || [], [summaryData]);
@@ -332,8 +365,12 @@ function ReportsContent() {
     </Card>
   );
 
-  if (!summaryData) {
+  if (loading) {
       return <LoadingSpinner text="Loading reports..." />;
+  }
+
+  if (!summaryData) {
+      return <EmptyState message="Could not load reports data. Please try again later." />;
   }
 
   return (
@@ -411,7 +448,6 @@ function ReportsContent() {
                                         <SelectValue placeholder="All Categories" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All Categories</SelectItem>
                                         {expenseCategories.map(cat => (
                                             <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                                         ))}
@@ -798,3 +834,6 @@ export default function ReportsPage() {
 }
 
 
+
+
+    
