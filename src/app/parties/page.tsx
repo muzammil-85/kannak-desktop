@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -20,14 +20,32 @@ import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import type { Party } from '@/types';
 import { EmptyState } from '@/components/ui/empty-state';
-import { db } from '@/lib/db';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+
 
 export default function PartiesPage() {
   const [activeTab, setActiveTab] = useState('customers');
   const [searchQuery, setSearchQuery] = useState('');
+  const [parties, setParties] = useState<Party[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+        setLoading(true);
+        try {
+            const res = await fetch('/api/v1/parties');
+            if (!res.ok) throw new Error('Failed to fetch parties');
+            const data = await res.json();
+            setParties(data.data || []);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchData();
+  }, []);
   
-  const parties = useLiveQuery(() => db.parties.toArray(), []);
 
   const filteredParties = useMemo(() => {
     if (!parties) return [];
@@ -111,6 +129,10 @@ export default function PartiesPage() {
         </TableBody>
       </Table>
   )
+
+  if (loading) {
+    return <LoadingSpinner text="Loading parties..." />;
+  }
 
   return (
     <Tabs defaultValue="customers" value={activeTab} onValueChange={setActiveTab}>
