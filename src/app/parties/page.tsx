@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import type { Party } from '@/types';
 import { EmptyState } from '@/components/ui/empty-state';
+import { db } from '@/lib/db';
 
 export default function PartiesPage() {
   const [activeTab, setActiveTab] = useState('customers');
@@ -29,11 +30,8 @@ export default function PartiesPage() {
   useEffect(() => {
     async function fetchParties() {
         try {
-            const res = await fetch('/api/v1/parties');
-            if (res.ok) {
-                const data = await res.json();
-                setParties(data.data);
-            }
+            const dbParties = await db.parties.toArray();
+            setParties(dbParties);
         } catch (error) {
             console.error("Failed to fetch parties:", error);
         }
@@ -44,8 +42,8 @@ export default function PartiesPage() {
   const filteredParties = useMemo(() => {
     return parties.filter(party => 
         party.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        party.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        party.email.toLowerCase().includes(searchQuery.toLowerCase())
+        (party.phone && party.phone.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (party.email && party.email.toLowerCase().includes(searchQuery.toLowerCase()))
     );
   }, [searchQuery, parties]);
 

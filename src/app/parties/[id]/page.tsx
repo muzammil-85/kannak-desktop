@@ -20,10 +20,11 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import type { DateRange } from 'react-day-picker';
-import { parse } from 'date-fns';
+import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { db } from '@/lib/db';
 
 type CombinedTransaction = (Invoice | Purchase | Payment | SalesReturn | PurchaseReturn) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' | 'Sales Return' | 'Purchase Return' };
 
@@ -42,44 +43,51 @@ export default function PartyTransactionsPage() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
-        const [partiesRes, invoicesRes, purchasesRes, paymentsRes, salesReturnsRes, purchaseReturnsRes] = await Promise.all([
-            fetch('/api/v1/parties'),
-            fetch('/api/v1/invoices'),
-            fetch('/api/v1/purchases'),
-            fetch('/api/v1/payments'),
-            fetch('/api/v1/sales-returns'),
-            fetch('/api/v1/purchase-returns'),
-        ]);
+        setLoading(true);
+        if (!id) return;
 
-        const partiesData = await partiesRes.json();
-        const invoicesData = await invoicesRes.json();
-        const purchasesData = await purchasesRes.json();
-        const paymentsData = await paymentsRes.json();
-        const salesReturnsData = await salesReturnsRes.json();
-        const purchaseReturnsData = await purchaseReturnsRes.json();
+        try {
+            const currentParty = await db.parties.get(id);
+            if (!currentParty) {
+                notFound();
+                return;
+            }
+            setParty(currentParty);
 
-        const currentParty = partiesData.data.find((p: Party) => p.id === id);
-        if (!currentParty) {
-            notFound();
-            return;
+            const [invoices, purchases, payments, salesReturns, purchaseReturns] = await Promise.all([
+                db.invoices.where('customerId').equals(id).toArray(),
+                db.purchases.where('supplierName').equals(currentParty.name).toArray(),
+                db.payments.where('partyName').equals(currentParty.name).toArray(),
+                db.salesReturns.where('customerId').equals(id).toArray(),
+                db.purchaseReturns.where('supplierName').equals(currentParty.name).toArray(),
+            ]);
+
+            setPartyInvoices(invoices);
+            setPartySalesReturns(salesReturns);
+            setPartyPurchases(purchases);
+            setPartyPurchaseReturns(purchaseReturns);
+            setPartyPayments(payments);
+
+        } catch (error) {
+            console.error("Failed to fetch party data:", error);
+        } finally {
+            setLoading(false);
         }
-        setParty(currentParty);
-
-        setPartyInvoices(invoicesData.data.filter((inv: Invoice) => inv.customerId === id));
-        setPartySalesReturns(salesReturnsData.data.filter((sr: SalesReturn) => sr.customerId === id));
-        setPartyPurchases(purchasesData.data.filter((pur: Purchase) => pur.supplierName === currentParty.name));
-        setPartyPurchaseReturns(purchaseReturnsData.data.filter((pr: PurchaseReturn) => pr.supplierName === currentParty.name));
-        setPartyPayments(paymentsData.data.filter((pay: Payment) => pay.partyName === currentParty.name));
     }
     fetchData();
   }, [id]);
 
 
-  if (!party) {
+  if (loading) {
     return <LoadingSpinner text="Loading party details..." />;
+  }
+  
+  if (!party) {
+    return <EmptyState message="Party not found." />;
   }
 
   const combinedTransactions: CombinedTransaction[] = useMemo(() => [
@@ -93,7 +101,7 @@ export default function PartyTransactionsPage() {
   const filteredTransactions = useMemo(() => {
     return combinedTransactions.filter(tx => {
       const txDate = parse(tx.date, 'dd/MM/yyyy', new Date());
-      const dateFilterPassed = !dateRange || (dateRange.from && dateRange.to && txDate >= dateRange.from && txDate <= dateRange.to);
+      const dateFilterPassed = !dateRange?.from || (isWithinInterval(txDate, { start: startOfDay(dateRange.from), end: startOfDay(dateRange.to || dateRange.from) }));
       const typeFilterPassed = typeFilter === 'all' || tx.transactionType === typeFilter;
       const statusFilterPassed = statusFilter === 'all' || ('status' in tx && tx.status === statusFilter) || (statusFilter === 'N/A' && !('status' in tx));
 
@@ -139,7 +147,7 @@ export default function PartyTransactionsPage() {
         acc.credit += credit;
         return acc;
     }, { debit: 0, credit: 0 });
-  }, [filteredTransactions]);
+  }, [filteredTransactions, getDebitCredit]);
 
   const handleExportCSV = (data: CombinedTransaction[]) => {
     const csvHeader = "Date,Type,Number,Status,Debit,Credit\n";
@@ -168,6 +176,8 @@ export default function PartyTransactionsPage() {
     setTypeFilter('all');
     setStatusFilter('all');
   }
+
+  const hasActiveFilters = dateRange || typeFilter !== 'all' || statusFilter !== 'all';
 
   return (
     <div className="grid gap-6">
@@ -251,9 +261,11 @@ export default function PartyTransactionsPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="flex items-end">
-                        <Button variant="outline" onClick={clearFilters}>Clear</Button>
-                    </div>
+                    {hasActiveFilters &&
+                        <div className="flex items-end">
+                            <Button variant="outline" onClick={clearFilters}>Clear</Button>
+                        </div>
+                    }
                 </div>
 
                  <Table>

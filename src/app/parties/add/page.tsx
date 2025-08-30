@@ -11,6 +11,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
+import { db } from '@/lib/db';
+import type { Party } from '@/types';
 
 function AddPartyForm() {
   const router = useRouter();
@@ -52,7 +54,7 @@ function AddPartyForm() {
         }
     }
 
-    const partyData = {
+    const partyData: Omit<Party, 'id'> = {
         name,
         type,
         phone,
@@ -62,17 +64,7 @@ function AddPartyForm() {
     };
 
     try {
-        const response = await fetch('/api/v1/parties/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(partyData)
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.errMsg || 'Failed to save party.');
-        }
-
+        await db.parties.add(partyData as Party);
         toast({ title: 'Party Saved', description: 'The new party has been created successfully.' });
         router.push('/parties');
     } catch (error) {
