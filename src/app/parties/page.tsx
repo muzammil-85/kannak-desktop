@@ -95,7 +95,7 @@ export default function PartiesPage() {
         </TableHeader>
         <TableBody>
           {data.length > 0 ? data.map((party) => (
-            <TableRow key={party.id}>
+            <TableRow key={`${party.id}-${party.name}`}>
               <TableCell className="font-medium">{party.name}</TableCell>
               <TableCell>
                 <div>{party.phone}</div>
