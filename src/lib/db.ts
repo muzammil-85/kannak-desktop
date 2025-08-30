@@ -40,8 +40,9 @@ class KanakDatabase extends Dexie {
 
   async populate() {
     await this.transaction('rw', this.items, this.parties, this.invoices, this.purchases, this.expenses, this.payments, this.salesReturns, this.purchaseReturns, async () => {
-        await this.items.bulkPut(sampleItems.map((item, i) => ({...item, id: (i+1).toString()})));
-        await this.parties.bulkPut(sampleParties.map((party, i) => ({...party, id: (i+1).toString()})));
+        // Remove 'id' property from sample data to allow Dexie to auto-increment
+        await this.items.bulkAdd(sampleItems.map(({id, ...rest}) => rest));
+        await this.parties.bulkAdd(sampleParties.map(({id, ...rest}) => rest));
         
         // The following depend on the above, so they are not populated initially.
         // await this.invoices.bulkPut(sampleInvoices);
