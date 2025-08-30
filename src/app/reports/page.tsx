@@ -40,13 +40,13 @@ function ReportsContent() {
   const [activeTab, setActiveTab] = useState(searchParams.get('type') || 'Sales');
   
   // Data state
-  const invoices = useLiveQuery(() => db.invoices.toArray());
-  const purchases = useLiveQuery(() => db.purchases.toArray());
-  const expenses = useLiveQuery(() => db.expenses.toArray());
-  const parties = useLiveQuery(() => db.parties.toArray());
-  const salesReturns = useLiveQuery(() => db.salesReturns.toArray());
-  const purchaseReturns = useLiveQuery(() => db.purchaseReturns.toArray());
-  const payments = useLiveQuery(() => db.payments.toArray());
+  const invoices = useLiveQuery(() => db.invoices.toArray(), []);
+  const purchases = useLiveQuery(() => db.purchases.toArray(), []);
+  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
+  const parties = useLiveQuery(() => db.parties.toArray(), []);
+  const salesReturns = useLiveQuery(() => db.salesReturns.toArray(), []);
+  const purchaseReturns = useLiveQuery(() => db.purchaseReturns.toArray(), []);
+  const payments = useLiveQuery(() => db.payments.toArray(), []);
   
   const loading = !invoices || !purchases || !expenses || !parties || !salesReturns || !purchaseReturns || !payments;
 
@@ -88,12 +88,12 @@ function ReportsContent() {
     }
 
     return {
-        salesThisMonth: calculateTotal(invoices, thisMonthStart, thisMonthEnd),
-        salesLastMonth: calculateTotal(invoices, lastMonthStart, lastMonthEnd),
-        purchasesThisMonth: calculateTotal(purchases, thisMonthStart, thisMonthEnd),
-        purchasesLastMonth: calculateTotal(purchases, lastMonthStart, lastMonthEnd),
-        expensesThisMonth: calculateTotal(expenses, thisMonthStart, thisMonthEnd),
-        expensesLastMonth: calculateTotal(expenses, lastMonthStart, lastMonthEnd),
+        salesThisMonth: calculateTotal(invoices!, thisMonthStart, thisMonthEnd),
+        salesLastMonth: calculateTotal(invoices!, lastMonthStart, lastMonthEnd),
+        purchasesThisMonth: calculateTotal(purchases!, thisMonthStart, thisMonthEnd),
+        purchasesLastMonth: calculateTotal(purchases!, lastMonthStart, lastMonthEnd),
+        expensesThisMonth: calculateTotal(expenses!, thisMonthStart, thisMonthEnd),
+        expensesLastMonth: calculateTotal(expenses!, lastMonthStart, lastMonthEnd),
     }
   }, [invoices, purchases, expenses, loading]);
 
@@ -154,9 +154,9 @@ function ReportsContent() {
   
   const daybookTransactions = useMemo(() => {
       if (loading) return [];
-      const sales = filterByDate(invoices).map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
-      const pur = filterByDate(purchases).map(p => ({...p, type: 'Purchase', doc: p.purchaseNumber, party: p.supplierName}));
-      const exp = filterByDate(expenses).map(e => ({...e, type: 'Expense', doc: '', party: e.description}));
+      const sales = filterByDate(invoices!).map(i => ({...i, type: 'Sale', doc: i.invoiceNumber, party: i.customerName}));
+      const pur = filterByDate(purchases!).map(p => ({...p, type: 'Purchase', doc: p.purchaseNumber, party: p.supplierName}));
+      const exp = filterByDate(expenses!).map(e => ({...e, type: 'Expense', doc: '', party: e.description}));
       
       let combined = [...sales, ...pur, ...exp];
       
@@ -169,7 +169,7 @@ function ReportsContent() {
 
   const allCashTransactions = useMemo(() => {
     if (loading) return [];
-    const paymentTxs = payments.map(p => ({
+    const paymentTxs = payments!.map(p => ({
         id: `p-${p.id}`,
         date: p.date,
         partyName: p.partyName,
@@ -177,7 +177,7 @@ function ReportsContent() {
         cashIn: p.type === 'in' ? p.amount : 0,
         cashOut: p.type === 'out' ? p.amount : 0,
     }));
-    const expenseTxs = expenses.map(e => ({
+    const expenseTxs = expenses!.map(e => ({
         id: `e-${e.id}`,
         date: e.date,
         partyName: e.category,
@@ -209,7 +209,7 @@ function ReportsContent() {
     });
 
     if (cashbookPartyFilter !== 'all') {
-        const party = parties.find(p => p.id === cashbookPartyFilter);
+        const party = parties!.find(p => p.id === cashbookPartyFilter);
         filteredTxs = filteredTxs.filter(tx => {
             if (tx.id.startsWith('e-')) return true; // always include expenses
             return tx.partyName === party?.name;
@@ -426,7 +426,7 @@ function ReportsContent() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All Parties</SelectItem>
-                                        {parties.map(party => (
+                                        {parties!.map(party => (
                                             <SelectItem key={party.id} value={party.id}>{party.name}</SelectItem>
                                         ))}
                                     </SelectContent>
