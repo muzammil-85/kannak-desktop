@@ -1,7 +1,8 @@
 
 import { NextResponse } from 'next/server';
-import { invoices, payments, parties } from '@/lib/data';
-import type { Invoice, Payment, Party } from '@/types';
+import { db } from '@/lib/db';
+import type { Invoice, Payment } from '@/types';
+import { format } from 'date-fns';
 
 export async function POST(request: Request) {
     try {
@@ -28,36 +29,34 @@ export async function POST(request: Request) {
             status = 'Unpaid';
         }
 
-        const newInvoice: Invoice = {
-            id: (invoices.length + 1).toString(),
+        const newInvoiceData = {
             ...body,
             status: status,
             amountPaid: amountPaid,
             description: body.description || '',
         };
         
-        invoices.push(newInvoice);
+        const newInvoiceId = await db.invoices.add(newInvoiceData);
+        const newInvoice = await db.invoices.get(newInvoiceId);
 
         // Update party balance
-        const partyIndex = parties.findIndex(p => p.id === body.customerId);
-        if (partyIndex !== -1) {
-            const party = parties[partyIndex];
+        const party = await db.parties.get(body.customerId);
+        if (party) {
             const oldBalance = party.balance || 0;
             const newBalance = oldBalance + grandTotal - amountPaid;
-            parties[partyIndex] = { ...party, balance: newBalance };
+            await db.parties.update(body.customerId, { balance: newBalance });
         }
 
 
         if (amountPaid > 0) {
-            const newPayment: Payment = {
-                id: (payments.length + 1).toString(),
+            const newPayment: Omit<Payment, 'id'> = {
                 partyName: body.customerName,
                 amount: amountPaid,
                 type: 'in',
                 date: body.date,
                 description: `Payment for Invoice ${body.invoiceNumber}`,
             };
-            payments.push(newPayment);
+            await db.payments.add(newPayment as Payment);
         }
 
         return NextResponse.json({

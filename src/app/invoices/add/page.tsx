@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
 import { useSettings } from '@/context/settings-context';
+import { db } from '@/lib/db';
 
 type InvoiceItemState = {
     itemId: string;
@@ -127,24 +128,25 @@ function AddInvoiceForm() {
 
   useEffect(() => {
     async function fetchData() {
-        const [partiesRes, itemsRes, invoicesRes] = await Promise.all([
-            fetch('/api/v1/parties?type=customer'),
-            fetch('/api/v1/items'),
-            fetch('/api/v1/invoices')
+        const [partiesData, itemsData, invoicesData] = await Promise.all([
+            db.parties.where('type').equals('customer').toArray(),
+            db.items.toArray(),
+            db.invoices.toArray()
         ]);
-        const partiesData = await partiesRes.json();
-        const itemsData = await itemsRes.json();
-        const invoicesData = await invoicesRes.json();
 
-        setParties(partiesData.data);
-        setItems(itemsData.data);
-        setExistingInvoices(invoicesData.data);
+        setParties(partiesData);
+        setItems(itemsData);
+        setExistingInvoices(invoicesData);
 
         const invoiceNumberParam = searchParams.get('invoiceNumber');
     
-        const latest = invoicesData.data.reduce((latest: number, inv: Invoice) => {
-            const num = parseInt(inv.invoiceNumber.split('-')[1]);
-            return num > latest ? num : latest;
+        const latest = invoicesData.reduce((latest: number, inv: Invoice) => {
+            const numMatch = inv.invoiceNumber.match(/\d+$/);
+            if (numMatch) {
+                const num = parseInt(numMatch[0]);
+                return num > latest ? num : latest;
+            }
+            return latest;
         }, 0);
         setLatestInvoiceNum(latest);
 
@@ -313,6 +315,16 @@ function AddInvoiceForm() {
         return;
     }
     
+    const finalAmountPaid = parseFloat(amountPaid) || 0;
+    let status: 'Paid' | 'Unpaid' | 'Partial';
+    if (finalAmountPaid >= grandTotal) {
+        status = 'Paid';
+    } else if (finalAmountPaid > 0) {
+        status = 'Partial';
+    } else {
+        status = 'Unpaid';
+    }
+
     const invoiceData = {
         invoiceNumber,
         customerId: customer,
@@ -320,22 +332,29 @@ function AddInvoiceForm() {
         date: invoiceDate ? format(invoiceDate, 'dd/MM/yyyy') : format(new Date(), 'dd/MM/yyyy'),
         items: invoiceItems.map(({ itemId, quantity, price, discount, sgst, cgst, igst }) => ({ itemId, quantity, price, discount, sgst, cgst, igst })),
         amount: grandTotal,
-        amountPaid: parseFloat(amountPaid) || 0,
+        amountPaid: finalAmountPaid,
         description,
+        status,
     };
     
     try {
-        const response = await fetch('/api/v1/invoices/create', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(invoiceData),
-        });
+        await db.invoices.add(invoiceData as Invoice);
 
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.errMsg || 'Failed to save invoice.');
+        const party = await db.parties.get(customer);
+        if (party) {
+            const oldBalance = party.balance || 0;
+            const newBalance = oldBalance + grandTotal - finalAmountPaid;
+            await db.parties.update(customer, { balance: newBalance });
+        }
+
+        if (finalAmountPaid > 0) {
+            await db.payments.add({
+                partyName: customerName,
+                amount: finalAmountPaid,
+                type: 'in',
+                date: invoiceData.date,
+                description: `Payment for Invoice ${invoiceNumber}`,
+            } as Payment);
         }
 
         toast({ title: 'Invoice Saved', description: 'Your new invoice has been created successfully.' });
