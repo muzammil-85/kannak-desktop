@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -10,9 +11,10 @@ import { Settings } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import Link from 'next/link';
 import { LoginDialog } from '@/components/login-dialog';
-import { AuthContext, AuthProvider } from '@/context/auth-context';
-import { LanguageProvider, useLanguage } from '@/context/language-context';
+import { AuthProvider, useAuth } from '@/context/auth-context';
+import { LanguageProvider } from '@/context/language-context';
 import { SettingsProvider } from '@/context/settings-context';
+import { useLanguage } from '@/context/language-context';
 
 
 function AppLayout({
@@ -20,7 +22,7 @@ function AppLayout({
   }: Readonly<{
     children: React.ReactNode;
   }>) {
-    const { user, handleLogout } = React.useContext(AuthContext)!;
+    const { user, handleLogout } = useAuth();
     const { t } = useLanguage();
   
     return (
@@ -56,9 +58,9 @@ function AppLayout({
     )
 }
 
-function AuthConsumer({ children }: { children: React.ReactNode }) {
-    const { isAuthenticated, handleLogin } = React.useContext(AuthContext)!;
-    
+function AuthLayer({ children }: { children: React.ReactNode }) {
+    const { isAuthenticated, handleLogin } = useAuth();
+
     if (!isAuthenticated) {
         return <LoginDialog onLogin={handleLogin} />;
     }
@@ -75,9 +77,9 @@ export function AppProviders({
         <SettingsProvider>
           <LanguageProvider>
             <AuthProvider>
-                <AuthConsumer>
+                <AuthLayer>
                     {children}
-                </AuthConsumer>
+                </AuthLayer>
             </AuthProvider>
           </LanguageProvider>
         </SettingsProvider>
