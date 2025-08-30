@@ -5,25 +5,14 @@ import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Pa
 
 export async function GET() {
   try {
-    const results = await Promise.allSettled([
-        db.invoices.toArray(),
-        db.purchases.toArray(),
-        db.expenses.toArray(),
-        db.parties.toArray(),
-        db.salesReturns.toArray(),
-        db.purchaseReturns.toArray(),
-        db.payments.toArray(),
-        db.items.toArray(),
-    ]);
-
-    const invoices: Invoice[] = results[0].status === 'fulfilled' ? results[0].value : [];
-    const purchases: Purchase[] = results[1].status === 'fulfilled' ? results[1].value : [];
-    const expenses: Expense[] = results[2].status === 'fulfilled' ? results[2].value : [];
-    const parties: Party[] = results[3].status === 'fulfilled' ? results[3].value : [];
-    const salesReturns: SalesReturn[] = results[4].status === 'fulfilled' ? results[4].value : [];
-    const purchaseReturns: PurchaseReturn[] = results[5].status === 'fulfilled' ? results[5].value : [];
-    const payments: Payment[] = results[6].status === 'fulfilled' ? results[6].value : [];
-    const items: Item[] = results[7].status === 'fulfilled' ? results[7].value : [];
+    const invoices = await db.invoices.toArray();
+    const purchases = await db.purchases.toArray();
+    const expenses = await db.expenses.toArray();
+    const parties = await db.parties.toArray();
+    const salesReturns = await db.salesReturns.toArray();
+    const purchaseReturns = await db.purchaseReturns.toArray();
+    const payments = await db.payments.toArray();
+    const items = await db.items.toArray();
 
     const expenseCategories = Array.from(new Set(expenses.map(e => e.category)));
 
@@ -62,7 +51,7 @@ export async function GET() {
             payments: [],
             items: []
         },
-        errMsg: "An internal server error occurred."
+        errMsg: "An internal server error occurred while fetching summary data."
     }, { status: 500 });
   }
 }
