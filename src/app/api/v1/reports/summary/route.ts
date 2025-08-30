@@ -1,19 +1,11 @@
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import type { Invoice, Purchase, Expense, Party, SalesReturn, PurchaseReturn, Payment, Item } from '@/types';
 
 export async function GET() {
   try {
-    const [
-        invoices,
-        purchases,
-        expenses,
-        parties,
-        salesReturns,
-        purchaseReturns,
-        payments,
-        items
-    ] = await Promise.all([
+    const results = await Promise.allSettled([
         db.invoices.toArray(),
         db.purchases.toArray(),
         db.expenses.toArray(),
@@ -23,6 +15,21 @@ export async function GET() {
         db.payments.toArray(),
         db.items.toArray(),
     ]);
+
+    const invoices: Invoice[] = results[0].status === 'fulfilled' ? results[0].value : [];
+    const purchases: Purchase[] = results[1].status === 'fulfilled' ? results[1].value : [];
+    const expenses: Expense[] = results[2].status === 'fulfilled' ? results[2].value : [];
+    const parties: Party[] = results[3].status === 'fulfilled' ? results[3].value : [];
+    const salesReturns: SalesReturn[] = results[4].status === 'fulfilled' ? results[4].value : [];
+    const purchaseReturns: PurchaseReturn[] = results[5].status === 'fulfilled' ? results[5].value : [];
+    const payments: Payment[] = results[6].status === 'fulfilled' ? results[6].value : [];
+    const items: Item[] = results[7].status === 'fulfilled' ? results[7].value : [];
+
+    results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+            console.error(`Error fetching data for table at index ${index}:`, result.reason);
+        }
+    });
 
     const expenseCategories = Array.from(new Set(expenses.map(e => e.category)));
 
