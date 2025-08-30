@@ -14,9 +14,7 @@ import { TranslationKey } from "@/lib/translations";
 import type { Item, Invoice, Purchase, Expense, Payment } from "@/types";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { db } from "@/lib/db";
 import { parse, isWithinInterval, startOfMonth, endOfMonth, subMonths } from 'date-fns';
-import { useLiveQuery } from "dexie-react-hooks";
 
 interface DashboardSummary {
   summaryStats: {
@@ -32,6 +30,8 @@ interface DashboardSummary {
 
 export default function DashboardPage() {
   const { t } = useLanguage();
+  const [summaryData, setSummaryData] = useState<DashboardSummary | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const quickActions = [
     { labelKey: "createInvoice" as TranslationKey, icon: PlusCircle, href: "/invoices/add" },
@@ -40,87 +40,102 @@ export default function DashboardPage() {
     { labelKey: "payments" as TranslationKey, icon: ArrowLeftRight, href: "/payments" },
   ];
 
-  const invoices = useLiveQuery(() => db.invoices.toArray());
-  const purchases = useLiveQuery(() => db.purchases.toArray());
-  const expenses = useLiveQuery(() => db.expenses.toArray());
-  const payments = useLiveQuery(() => db.payments.toArray());
-  const items = useLiveQuery(() => db.items.toArray());
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      try {
+        const [invoicesRes, purchasesRes, expensesRes, paymentsRes, itemsRes] = await Promise.all([
+          fetch('/api/v1/invoices'),
+          fetch('/api/v1/purchases'),
+          fetch('/api/v1/expenses'),
+          fetch('/api/v1/payments'),
+          fetch('/api/v1/items')
+        ]);
 
-  const loading = !invoices || !purchases || !expenses || !payments || !items;
-
-  const summaryData = useMemo<DashboardSummary | null>(() => {
-    if (loading) return null;
-
-    const now = new Date();
-    const thisMonthStart = startOfMonth(now);
-    const thisMonthEnd = endOfMonth(now);
-    const lastMonthStart = startOfMonth(subMonths(now, 1));
-    const lastMonthEnd = endOfMonth(subMonths(now, 1));
+        const invoices = await invoicesRes.json();
+        const purchases = await purchasesRes.json();
+        const expenses = await expensesRes.json();
+        const payments = await paymentsRes.json();
+        const items = await itemsRes.json();
+        
+        const now = new Date();
+        const thisMonthStart = startOfMonth(now);
+        const thisMonthEnd = endOfMonth(now);
+        const lastMonthStart = startOfMonth(subMonths(now, 1));
+        const lastMonthEnd = endOfMonth(subMonths(now, 1));
+        
+        const filterByDateRange = (arr: any[], start: Date, end: Date) => {
+            return arr.filter(item => {
+                if (!item.date || typeof item.date !== 'string') return false;
+                try {
+                    const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
+                    return isWithinInterval(itemDate, { start, end });
+                } catch (e) {
+                    console.warn(`Could not parse date: "${item.date}" for item ID: ${item.id}`);
+                    return false;
+                }
+            })
+        }
     
-    const filterByDateRange = (arr: any[], start: Date, end: Date) => {
-        return arr.filter(item => {
-            if (!item.date || typeof item.date !== 'string') return false;
-            try {
-                const itemDate = parse(item.date, 'dd/MM/yyyy', new Date());
-                return isWithinInterval(itemDate, { start, end });
-            } catch (e) {
-                console.warn(`Could not parse date: "${item.date}" for item ID: ${item.id}`);
-                return false;
-            }
-        })
-    }
-    
-    const calculateTotal = (arr: any[]) => arr.reduce((sum, item) => sum + item.amount, 0);
+        const calculateTotal = (arr: any[]) => arr.reduce((sum, item) => sum + item.amount, 0);
 
-    const salesThisMonth = calculateTotal(filterByDateRange(invoices!, thisMonthStart, thisMonthEnd));
-    const salesLastMonth = calculateTotal(filterByDateRange(invoices!, lastMonthStart, lastMonthEnd));
-    const purchasesThisMonth = calculateTotal(filterByDateRange(purchases!, thisMonthStart, thisMonthEnd));
-    const purchasesLastMonth = calculateTotal(filterByDateRange(purchases!, lastMonthStart, lastMonthEnd));
-    const expensesThisMonth = calculateTotal(filterByDateRange(expenses!, thisMonthStart, thisMonthEnd));
-    const expensesLastMonth = calculateTotal(filterByDateRange(expenses!, lastMonthStart, lastMonthEnd));
-    const paymentsInThisMonth = calculateTotal(filterByDateRange(payments!.filter(p => p.type === 'in'), thisMonthStart, thisMonthEnd));
-    const paymentsInLastMonth = calculateTotal(filterByDateRange(payments!.filter(p => p.type === 'in'), lastMonthStart, lastMonthEnd));
+        const salesThisMonth = calculateTotal(filterByDateRange(invoices.data, thisMonthStart, thisMonthEnd));
+        const salesLastMonth = calculateTotal(filterByDateRange(invoices.data, lastMonthStart, lastMonthEnd));
+        const purchasesThisMonth = calculateTotal(filterByDateRange(purchases.data, thisMonthStart, thisMonthEnd));
+        const purchasesLastMonth = calculateTotal(filterByDateRange(purchases.data, lastMonthStart, lastMonthEnd));
+        const expensesThisMonth = calculateTotal(filterByDateRange(expenses.data, thisMonthStart, thisMonthEnd));
+        const expensesLastMonth = calculateTotal(filterByDateRange(expenses.data, lastMonthStart, lastMonthEnd));
+        const paymentsInThisMonth = calculateTotal(filterByDateRange(payments.data.filter((p: Payment) => p.type === 'in'), thisMonthStart, thisMonthEnd));
+        const paymentsInLastMonth = calculateTotal(filterByDateRange(payments.data.filter((p: Payment) => p.type === 'in'), lastMonthStart, lastMonthEnd));
 
-    const getChange = (current: number, previous: number) => {
-        if (previous === 0) return current > 0 ? 100 : 0;
-        return ((current - previous) / previous) * 100;
-    };
+        const getChange = (current: number, previous: number) => {
+            if (previous === 0) return current > 0 ? 100 : 0;
+            return ((current - previous) / previous) * 100;
+        };
 
-    const summaryStats = [
-      { titleKey: "thisMonthsSales" as TranslationKey, value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500", change: getChange(salesThisMonth, salesLastMonth) },
-      { titleKey: "thisMonthsPurchases" as TranslationKey, value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500", change: getChange(purchasesThisMonth, purchasesLastMonth) },
-      { titleKey: "thisMonthsExpenses" as TranslationKey, value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500", change: getChange(expensesThisMonth, expensesLastMonth) },
-      { titleKey: "thisMonthsPaymentsIn" as TranslationKey, value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
-    ];
-    
-    const lowStockItems = items!.filter(item => item.stock < (item.lowStockAlert || 10));
+        const summaryStats = [
+          { titleKey: "thisMonthsSales" as TranslationKey, value: formatCurrency(salesThisMonth), icon: TrendingUp, color: "text-green-500", change: getChange(salesThisMonth, salesLastMonth) },
+          { titleKey: "thisMonthsPurchases" as TranslationKey, value: formatCurrency(purchasesThisMonth), icon: TrendingDown, color: "text-red-500", change: getChange(purchasesThisMonth, purchasesLastMonth) },
+          { titleKey: "thisMonthsExpenses" as TranslationKey, value: formatCurrency(expensesThisMonth), icon: ShoppingCart, color: "text-orange-500", change: getChange(expensesThisMonth, expensesLastMonth) },
+          { titleKey: "thisMonthsPaymentsIn" as TranslationKey, value: formatCurrency(paymentsInThisMonth), icon: DollarSign, color: "text-blue-500", change: getChange(paymentsInThisMonth, paymentsInLastMonth) },
+        ];
+        
+        const lowStockItems = items.data.filter((item: Item) => item.stock < (item.lowStockAlert || 10));
 
-    const combined = [
-        ...invoices!.map((i) => ({ ...i, type: 'Sale', party: i.customerName })),
-        ...purchases!.map((p) => ({ ...p, type: 'Purchase', party: p.supplierName })),
-        ...expenses!.map((e) => ({ ...e, type: 'Expense', party: e.description })),
-    ];
-    
-    const recentTransactions = combined
-      .sort((a, b) => {
-          try {
-              if (a.date && b.date) {
-                return parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()
+        const combined = [
+            ...invoices.data.map((i: Invoice) => ({ ...i, type: 'Sale', party: i.customerName })),
+            ...purchases.data.map((p: Purchase) => ({ ...p, type: 'Purchase', party: p.supplierName })),
+            ...expenses.data.map((e: Expense) => ({ ...e, type: 'Expense', party: e.description })),
+        ];
+        
+        const recentTransactions = combined
+          .sort((a: any, b: any) => {
+              try {
+                  if (a.date && b.date) {
+                    return parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime()
+                  }
+                  return 0;
+              } catch(e) {
+                  console.warn(`Could not sort transactions due to invalid date.`);
+                  return 0;
               }
-              return 0;
-          } catch(e) {
-              console.warn(`Could not sort transactions due to invalid date.`);
-              return 0;
-          }
-      })
-      .slice(0, 5);
+          })
+          .slice(0, 5);
 
-    return {
-      summaryStats,
-      lowStockItems,
-      recentTransactions,
-    };
-  }, [loading, invoices, purchases, expenses, payments, items]);
+        setSummaryData({
+          summaryStats,
+          lowStockItems,
+          recentTransactions,
+        });
+
+      } catch (error) {
+        console.error("Failed to fetch dashboard data", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
 
   if (loading) {
     return <LoadingSpinner text="Loading dashboard..." />;

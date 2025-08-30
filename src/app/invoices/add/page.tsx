@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { parse, format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
 import { useSettings } from '@/context/settings-context';
-import { db } from '@/lib/db';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 type InvoiceItemState = {
     itemId: string;
@@ -50,6 +50,7 @@ function AddInvoiceForm() {
   const [parties, setParties] = useState<Party[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [existingInvoices, setExistingInvoices] = useState<Invoice[]>([]);
+  const [loading, setLoading] = useState(true);
 
   // Refs for focus management
   const invoiceNumberRef = useRef<HTMLInputElement>(null);
@@ -128,39 +129,48 @@ function AddInvoiceForm() {
 
   useEffect(() => {
     async function fetchData() {
-        const [partiesData, allItems, invoicesData] = await Promise.all([
-            db.parties.where('type').equals('customer').toArray(),
-            db.items.toArray(),
-            db.invoices.toArray()
-        ]);
+        setLoading(true);
+        try {
+            const [partiesRes, itemsRes, invoicesRes] = await Promise.all([
+                fetch('/api/v1/parties?type=customer'),
+                fetch('/api/v1/items'),
+                fetch('/api/v1/invoices')
+            ]);
+            const partiesData = await partiesRes.json();
+            const itemsData = await itemsRes.json();
+            const invoicesData = await invoicesRes.json();
+            
+            setParties(partiesData.data);
+            setItems(itemsData.data);
+            setExistingInvoices(invoicesData.data);
 
-        const uniqueItems = Array.from(new Map(allItems.map(item => [item.id, item])).values());
+            const invoiceNumberParam = searchParams.get('invoiceNumber');
         
-        setParties(partiesData);
-        setItems(uniqueItems);
-        setExistingInvoices(invoicesData);
+            const latest = invoicesData.data.reduce((latest: number, inv: Invoice) => {
+                const numMatch = inv.invoiceNumber.match(/\d+$/);
+                if (numMatch) {
+                    const num = parseInt(numMatch[0]);
+                    return num > latest ? num : latest;
+                }
+                return latest;
+            }, 0);
+            setLatestInvoiceNum(latest);
 
-        const invoiceNumberParam = searchParams.get('invoiceNumber');
-    
-        const latest = invoicesData.reduce((latest: number, inv: Invoice) => {
-            const numMatch = inv.invoiceNumber.match(/\d+$/);
-            if (numMatch) {
-                const num = parseInt(numMatch[0]);
-                return num > latest ? num : latest;
+            if (invoiceNumberParam) {
+              updateInvoiceDetails(invoiceNumberParam);
+            } else {
+              const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
+              updateInvoiceDetails(nextInvoiceNumber);
             }
-            return latest;
-        }, 0);
-        setLatestInvoiceNum(latest);
-
-        if (invoiceNumberParam) {
-          updateInvoiceDetails(invoiceNumberParam);
-        } else {
-          const nextInvoiceNumber = `INV-${(latest + 1).toString().padStart(3, '0')}`;
-          updateInvoiceDetails(nextInvoiceNumber);
+        } catch (error) {
+            console.error("Failed to fetch data", error);
+            toast({ variant: "destructive", title: "Failed to load data" });
+        } finally {
+            setLoading(false);
+            invoiceNumberRef.current?.focus();
         }
     }
     fetchData();
-    invoiceNumberRef.current?.focus();
   }, [searchParams]);
 
   const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -318,14 +328,6 @@ function AddInvoiceForm() {
     }
     
     const finalAmountPaid = parseFloat(amountPaid) || 0;
-    let status: 'Paid' | 'Unpaid' | 'Partial';
-    if (finalAmountPaid >= grandTotal) {
-        status = 'Paid';
-    } else if (finalAmountPaid > 0) {
-        status = 'Partial';
-    } else {
-        status = 'Unpaid';
-    }
 
     const invoiceData = {
         invoiceNumber,
@@ -336,27 +338,18 @@ function AddInvoiceForm() {
         amount: grandTotal,
         amountPaid: finalAmountPaid,
         description,
-        status,
     };
     
     try {
-        await db.invoices.add(invoiceData as Invoice);
+        const response = await fetch('/api/v1/invoices/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(invoiceData)
+        });
 
-        const party = await db.parties.get(customer);
-        if (party) {
-            const oldBalance = party.balance || 0;
-            const newBalance = oldBalance + grandTotal - finalAmountPaid;
-            await db.parties.update(customer, { balance: newBalance });
-        }
-
-        if (finalAmountPaid > 0) {
-            await db.payments.add({
-                partyName: customerName,
-                amount: finalAmountPaid,
-                type: 'in',
-                date: invoiceData.date,
-                description: `Payment for Invoice ${invoiceNumber}`,
-            } as Payment);
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.errMsg || 'Failed to save invoice');
         }
 
         toast({ title: 'Invoice Saved', description: 'Your new invoice has been created successfully.' });
@@ -366,6 +359,10 @@ function AddInvoiceForm() {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
         toast({ variant: 'destructive', title: 'Error', description: errorMessage });
     }
+  }
+
+  if (loading) {
+    return <LoadingSpinner text="Loading invoice form..." />;
   }
 
   return (
@@ -632,12 +629,8 @@ function AddInvoiceForm() {
 
 export default function AddInvoicePage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<LoadingSpinner text="Loading..."/>}>
             <AddInvoiceForm />
         </Suspense>
     )
 }
-
-    
-
-    

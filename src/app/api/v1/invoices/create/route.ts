@@ -1,8 +1,7 @@
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import type { Invoice, Payment } from '@/types';
-import { format } from 'date-fns';
+import crypto from 'crypto';
 
 export async function POST(request: Request) {
     try {
@@ -29,35 +28,55 @@ export async function POST(request: Request) {
             status = 'Unpaid';
         }
 
-        const newInvoiceData = {
-            ...body,
-            status: status,
-            amountPaid: amountPaid,
-            description: body.description || '',
-        };
+        const newInvoiceId = crypto.randomUUID();
+
+        const insertInvoice = db.prepare(`
+            INSERT INTO invoices (id, invoiceNumber, customerId, customerName, date, amount, amountPaid, status, description, items)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+
+        const updatePartyBalance = db.prepare(`
+            UPDATE parties SET balance = balance + ? WHERE id = ?
+        `);
         
-        const newInvoiceId = await db.invoices.add(newInvoiceData);
-        const newInvoice = await db.invoices.get(newInvoiceId);
+        const insertPayment = db.prepare(`
+            INSERT INTO payments (id, partyName, amount, type, date, description)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `);
 
-        // Update party balance
-        const party = await db.parties.get(body.customerId);
-        if (party) {
-            const oldBalance = party.balance || 0;
-            const newBalance = oldBalance + grandTotal - amountPaid;
-            await db.parties.update(body.customerId, { balance: newBalance });
-        }
+        db.transaction(() => {
+            insertInvoice.run(
+                newInvoiceId,
+                body.invoiceNumber,
+                body.customerId,
+                body.customerName,
+                body.date,
+                grandTotal,
+                amountPaid,
+                status,
+                body.description || '',
+                JSON.stringify(body.items)
+            );
+            
+            // Update party balance
+            const balanceChange = grandTotal - amountPaid;
+            updatePartyBalance.run(balanceChange, body.customerId);
 
-
-        if (amountPaid > 0) {
-            const newPayment: Omit<Payment, 'id'> = {
-                partyName: body.customerName,
-                amount: amountPaid,
-                type: 'in',
-                date: body.date,
-                description: `Payment for Invoice ${body.invoiceNumber}`,
-            };
-            await db.payments.add(newPayment as Payment);
-        }
+            // Record payment if any
+            if (amountPaid > 0) {
+                insertPayment.run(
+                    crypto.randomUUID(),
+                    body.customerName,
+                    amountPaid,
+                    'in',
+                    body.date,
+                    `Payment for Invoice ${body.invoiceNumber}`
+                );
+            }
+        })();
+        
+        const stmt = db.prepare('SELECT * FROM invoices WHERE id = ?');
+        const newInvoice = stmt.get(newInvoiceId);
 
         return NextResponse.json({
             apiStatus: true,
@@ -66,13 +85,13 @@ export async function POST(request: Request) {
             errMsg: ""
         }, { status: 201 });
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error creating invoice:", error);
         return NextResponse.json({
             apiStatus: false,
             apiStatusCode: 500,
             data: null,
-            errMsg: "An internal server error occurred."
+            errMsg: "An internal server error occurred: " + error.message
         }, { status: 500 });
     }
 }

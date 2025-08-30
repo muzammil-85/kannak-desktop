@@ -15,7 +15,6 @@ import { AuthProvider, useAuth } from '@/context/auth-context';
 import { LanguageProvider } from '@/context/language-context';
 import { SettingsProvider } from '@/context/settings-context';
 import { useLanguage } from '@/context/language-context';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 
 function AppLayout({
@@ -60,15 +59,7 @@ function AppLayout({
 }
 
 function AuthLayer({ children }: { children: React.ReactNode }) {
-    const { isAuthenticated, handleLogin, isDbLoading } = useAuth();
-
-    if (isDbLoading) {
-        return (
-            <div className="flex items-center justify-center min-h-screen">
-                <LoadingSpinner text="Initializing application..." />
-            </div>
-        );
-    }
+    const { isAuthenticated, handleLogin } = useAuth();
 
     if (!isAuthenticated) {
         return <LoginDialog onLogin={handleLogin} />;

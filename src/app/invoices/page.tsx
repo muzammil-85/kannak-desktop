@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,16 +16,37 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
-import { db } from '@/lib/db';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function InvoicesPage() {
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [customers, setCustomers] = useState<Party[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-
-  const invoices = useLiveQuery(() => db.invoices.toArray());
-  const customers = useLiveQuery(() => db.parties.where('type').equals('customer').toArray());
+  
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      try {
+        const [invoicesRes, customersRes] = await Promise.all([
+          fetch('/api/v1/invoices'),
+          fetch('/api/v1/parties?type=customer')
+        ]);
+        const invoicesData = await invoicesRes.json();
+        const customersData = await customersRes.json();
+        setInvoices(invoicesData.data);
+        setCustomers(customersData.data);
+      } catch (error) {
+        console.error("Failed to fetch data", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
 
   const filteredInvoices = useMemo(() => {
     if (!invoices) return [];
@@ -70,6 +91,10 @@ export default function InvoicesPage() {
   };
   
   const hasActiveFilters = dateRange || customerFilter !== 'all' || statusFilter !== 'all';
+
+  if (loading) {
+    return <LoadingSpinner text="Loading invoices..." />;
+  }
 
   return (
     <Card>

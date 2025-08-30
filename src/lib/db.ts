@@ -1,7 +1,6 @@
-
-import Dexie, { type EntityTable } from 'dexie';
-import type { Invoice, Purchase, Expense, Payment, Item, Party, SalesReturn, PurchaseReturn, ActivityLog } from '@/types';
-import { 
+import Database from 'better-sqlite3';
+import path from 'path';
+import {
     items as sampleItems, 
     parties as sampleParties, 
     invoices as sampleInvoices, 
@@ -12,60 +11,139 @@ import {
     purchaseReturns as samplePurchaseReturns 
 } from './sample-data';
 
-// Helper function to remove 'id' from sample data objects for auto-incrementing tables
-const withoutId = (item: any) => {
-    const { id, ...rest } = item;
-    return rest;
-};
+const dbPath = process.env.NODE_ENV === 'development' 
+  ? path.join(process.cwd(), 'kanak.db') 
+  : '/tmp/kanak.db'; // Use a writable directory in production environments
 
-class KanakDatabase extends Dexie {
-  invoices!: EntityTable<Invoice, 'id'>;
-  purchases!: EntityTable<Purchase, 'id'>;
-  expenses!: EntityTable<Expense, 'id'>;
-  payments!: EntityTable<Payment, 'id'>;
-  items!: EntityTable<Item, 'id'>;
-  parties!: EntityTable<Party, 'id'>;
-  salesReturns!: EntityTable<SalesReturn, 'id'>;
-  purchaseReturns!: EntityTable<PurchaseReturn, 'id'>;
-  activityLogs!: EntityTable<ActivityLog, 'id'>;
+export const db = new Database(dbPath, { verbose: console.log });
 
-  constructor() {
-    super('kanakDB');
-    this.version(4).stores({
-      invoices: 'id, invoiceNumber, customerId, customerName, date, status',
-      purchases: 'id, purchaseNumber, supplierName, date, status',
-      expenses: 'id, date, category',
-      payments: 'id, date, type, partyName',
-      items: 'id, name, category',
-      parties: 'id, name, type',
-      salesReturns: 'id, returnNumber, customerId, date, status',
-      purchaseReturns: 'id, returnNumber, supplierId, supplierName, date, status',
-      activityLogs: 'id, date, user',
-    });
-  }
+function initializeDb() {
+    // Check if tables exist
+    const tableCheck = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='items'");
+    const tableExists = tableCheck.get();
 
-  async populate() {
-    // Check if data already exists to prevent re-population
-    const partyCount = await this.parties.count();
-    if (partyCount > 0) {
-      console.log("Database already populated.");
-      return;
+    if (tableExists) {
+        console.log("Database already initialized.");
+        return;
     }
+
+    console.log("Initializing database...");
+
+    db.exec(`
+        CREATE TABLE items (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            price REAL NOT NULL,
+            unit TEXT NOT NULL,
+            stock INTEGER NOT NULL,
+            category TEXT NOT NULL,
+            lowStockAlert INTEGER,
+            description TEXT,
+            sgst REAL,
+            cgst REAL,
+            igst REAL
+        );
+        CREATE TABLE parties (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            type TEXT NOT NULL,
+            balance REAL NOT NULL,
+            phone TEXT NOT NULL,
+            email TEXT,
+            address TEXT
+        );
+        CREATE TABLE invoices (
+            id TEXT PRIMARY KEY,
+            invoiceNumber TEXT NOT NULL UNIQUE,
+            customerId TEXT NOT NULL,
+            customerName TEXT NOT NULL,
+            date TEXT NOT NULL,
+            amount REAL NOT NULL,
+            amountPaid REAL,
+            status TEXT NOT NULL,
+            description TEXT,
+            items TEXT NOT NULL -- Store as JSON
+        );
+        CREATE TABLE sales_returns (
+            id TEXT PRIMARY KEY,
+            returnNumber TEXT NOT NULL UNIQUE,
+            invoiceNumber TEXT NOT NULL,
+            customerId TEXT NOT NULL,
+            customerName TEXT NOT NULL,
+            date TEXT NOT NULL,
+            amount REAL NOT NULL,
+            status TEXT NOT NULL,
+            description TEXT,
+            items TEXT NOT NULL -- Store as JSON
+        );
+        CREATE TABLE purchases (
+            id TEXT PRIMARY KEY,
+            purchaseNumber TEXT NOT NULL UNIQUE,
+            supplierName TEXT NOT NULL,
+            date TEXT NOT NULL,
+            amount REAL NOT NULL,
+            status TEXT NOT NULL,
+            description TEXT,
+            items TEXT NOT NULL -- Store as JSON
+        );
+        CREATE TABLE purchase_returns (
+            id TEXT PRIMARY KEY,
+            returnNumber TEXT NOT NULL UNIQUE,
+            purchaseNumber TEXT NOT NULL,
+            supplierId TEXT NOT NULL,
+            supplierName TEXT NOT NULL,
+            date TEXT NOT NULL,
+            amount REAL NOT NULL,
+            status TEXT NOT NULL,
+            description TEXT,
+            items TEXT NOT NULL -- Store as JSON
+        );
+        CREATE TABLE expenses (
+            id TEXT PRIMARY KEY,
+            date TEXT NOT NULL,
+            description TEXT NOT NULL,
+            category TEXT NOT NULL,
+            amount REAL NOT NULL
+        );
+        CREATE TABLE payments (
+            id TEXT PRIMARY KEY,
+            date TEXT NOT NULL,
+            partyName TEXT NOT NULL,
+            amount REAL NOT NULL,
+            type TEXT NOT NULL,
+            description TEXT
+        );
+        CREATE TABLE activity_logs (
+            id TEXT PRIMARY KEY,
+            date TEXT NOT NULL,
+            user TEXT NOT NULL,
+            action TEXT NOT NULL,
+            details TEXT NOT NULL
+        );
+    `);
     
-    console.log("Populating database with sample data...");
-    await this.transaction('rw', this.tables, async () => {
-        // Use bulkPut for tables with defined string keys from sample data
-        await this.items.bulkPut(sampleItems);
-        await this.parties.bulkPut(sampleParties);
-        await this.invoices.bulkPut(sampleInvoices);
-        await this.purchases.bulkPut(samplePurchases);
-        await this.expenses.bulkPut(sampleExpenses);
-        await this.payments.bulkPut(samplePayments);
-        await this.salesReturns.bulkPut(sampleSalesReturns);
-        await this.purchaseReturns.bulkPut(samplePurchaseReturns);
-    });
-     console.log("Database populated.");
-  }
+    // Populate with sample data
+    const insertItem = db.prepare('INSERT OR REPLACE INTO items (id, name, price, unit, stock, category, lowStockAlert, description, sgst, cgst, igst) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const insertParty = db.prepare('INSERT OR REPLACE INTO parties (id, name, type, balance, phone, email, address) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    const insertInvoice = db.prepare('INSERT OR REPLACE INTO invoices (id, invoiceNumber, customerId, customerName, date, amount, amountPaid, status, description, items) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const insertSalesReturn = db.prepare('INSERT OR REPLACE INTO sales_returns (id, returnNumber, invoiceNumber, customerId, customerName, date, amount, status, description, items) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const insertPurchase = db.prepare('INSERT OR REPLACE INTO purchases (id, purchaseNumber, supplierName, date, amount, status, description, items) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const insertPurchaseReturn = db.prepare('INSERT OR REPLACE INTO purchase_returns (id, returnNumber, purchaseNumber, supplierId, supplierName, date, amount, status, description, items) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const insertExpense = db.prepare('INSERT OR REPLACE INTO expenses (id, date, description, category, amount) VALUES (?, ?, ?, ?, ?)');
+    const insertPayment = db.prepare('INSERT OR REPLACE INTO payments (id, date, partyName, amount, type, description) VALUES (?, ?, ?, ?, ?, ?)');
+
+    db.transaction(() => {
+        sampleItems.forEach(item => insertItem.run(item.id, item.name, item.price, item.unit, item.stock, item.category, item.lowStockAlert, item.description, item.sgst, item.cgst, item.igst));
+        sampleParties.forEach(party => insertParty.run(party.id, party.name, party.type, party.balance, party.phone, party.email, party.address));
+        sampleInvoices.forEach(inv => insertInvoice.run(inv.id, inv.invoiceNumber, inv.customerId, inv.customerName, inv.date, inv.amount, inv.amountPaid, inv.status, inv.description, JSON.stringify(inv.items)));
+        sampleSalesReturns.forEach(sr => insertSalesReturn.run(sr.id, sr.returnNumber, sr.invoiceNumber, sr.customerId, sr.customerName, sr.date, sr.amount, sr.status, sr.description, JSON.stringify(sr.items)));
+        samplePurchases.forEach(pur => insertPurchase.run(pur.id, pur.purchaseNumber, pur.supplierName, pur.date, pur.amount, pur.status, pur.description, JSON.stringify(pur.items)));
+        samplePurchaseReturns.forEach(pr => insertPurchaseReturn.run(pr.id, pr.returnNumber, pr.purchaseNumber, pr.supplierId, pr.supplierName, pr.date, pr.amount, pr.status, pr.description, JSON.stringify(pr.items)));
+        sampleExpenses.forEach(exp => insertExpense.run(exp.id, exp.date, exp.description, exp.category, exp.amount));
+        samplePayments.forEach(pay => insertPayment.run(pay.id, pay.date, pay.partyName, pay.amount, pay.type, pay.description));
+    })();
+
+    console.log("Database initialized and populated.");
 }
 
-export const db = new KanakDatabase();
+initializeDb();
