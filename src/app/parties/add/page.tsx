@@ -11,8 +11,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
-import { db } from '@/lib/db';
 import type { Party } from '@/types';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 function AddPartyForm() {
   const router = useRouter();
@@ -22,6 +22,7 @@ function AddPartyForm() {
   const partyTypeParam = searchParams.get('type');
   const partyId = searchParams.get('id');
   const isEditing = !!partyId;
+  const [loading, setLoading] = useState(isEditing);
 
   const [name, setName] = useState('');
   const [type, setType] = useState<'customer' | 'supplier'>(partyTypeParam === 'suppliers' ? 'supplier' : 'customer');
@@ -32,29 +33,42 @@ function AddPartyForm() {
   const [balanceType, setBalanceType] = useState<'receivable' | 'payable'>('receivable');
 
   useEffect(() => {
-    if (isEditing && partyId) {
-      db.parties.get(partyId).then(party => {
-        if (party) {
-          setName(party.name);
-          setType(party.type);
-          setPhone(party.phone);
-          setEmail(party.email);
-          setAddress(party.address || '');
-          setOpeningBalance(Math.abs(party.balance).toString());
-          setBalanceType(party.balance >= 0 ? 'receivable' : 'payable');
+    async function fetchParty() {
+      if (isEditing && partyId) {
+        setLoading(true);
+        try {
+          const res = await fetch(`/api/v1/parties/${partyId}`);
+          if (!res.ok) throw new Error('Party not found');
+          const data = await res.json();
+          const party = data.data;
+          if (party) {
+            setName(party.name);
+            setType(party.type);
+            setPhone(party.phone);
+            setEmail(party.email);
+            setAddress(party.address || '');
+            setOpeningBalance(Math.abs(party.balance).toString());
+            setBalanceType(party.balance >= 0 ? 'receivable' : 'payable');
+          }
+        } catch (error) {
+          toast({ variant: 'destructive', title: 'Failed to load party details.' });
+          router.push('/parties');
+        } finally {
+          setLoading(false);
         }
-      });
-    } else {
-        const typeParam = searchParams.get('type');
-        if (typeParam === 'customers') {
-          setType('customer');
-          setBalanceType('receivable');
-        } else if (typeParam === 'suppliers') {
-          setType('supplier');
-          setBalanceType('payable');
-        }
+      } else {
+          const typeParam = searchParams.get('type');
+          if (typeParam === 'customers') {
+            setType('customer');
+            setBalanceType('receivable');
+          } else if (typeParam === 'suppliers') {
+            setType('supplier');
+            setBalanceType('payable');
+          }
+      }
     }
-  }, [partyId, isEditing, searchParams]);
+    fetchParty();
+  }, [partyId, isEditing, searchParams, router, toast]);
 
   const handleSaveParty = async () => {
     if (!name || !phone) {
@@ -66,18 +80,14 @@ function AddPartyForm() {
     if (openingBalance) {
         balance = parseFloat(openingBalance);
         if ((type === 'customer' && balanceType === 'payable') || (type === 'supplier' && balanceType === 'receivable')) {
-           // This condition is a bit tricky. A customer with a payable balance means they overpaid.
-           // A supplier with a receivable balance means we overpaid them.
-           // Let's assume positive balance is receivable for customer, and negative is payable to supplier.
-           // If a customer needs to pay us, balance is positive. If we need to pay a supplier, balance is negative.
         }
         
         if (type === 'supplier' && balanceType === 'payable') {
              balance = -Math.abs(balance);
         } else if (type === 'customer' && balanceType === 'payable') {
-             balance = -Math.abs(balance); // Customer overpaid, we owe them
+             balance = -Math.abs(balance);
         } else if (type === 'supplier' && balanceType === 'receivable') {
-            balance = Math.abs(balance); // We overpaid supplier, they owe us
+            balance = Math.abs(balance);
         } else {
             balance = Math.abs(balance);
         }
@@ -88,24 +98,36 @@ function AddPartyForm() {
         name,
         type,
         phone,
-        email,
-        address,
+        email: email || '',
+        address: address || '',
         balance
     };
 
     try {
-        if (isEditing && partyId) {
-            await db.parties.update(partyId, partyData);
-            toast({ title: 'Party Updated', description: 'The party details have been updated successfully.' });
-        } else {
-            await db.parties.add(partyData as Party);
-            toast({ title: 'Party Saved', description: 'The new party has been created successfully.' });
+        const url = isEditing && partyId ? `/api/v1/parties/${partyId}` : '/api/v1/parties/create';
+        const method = isEditing ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(partyData)
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.errMsg || `Failed to ${isEditing ? 'update' : 'save'} party`);
         }
+
+        toast({ title: `Party ${isEditing ? 'Updated' : 'Saved'}`, description: `The party has been ${isEditing ? 'updated' : 'created'} successfully.` });
         router.push('/parties');
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
         toast({ variant: 'destructive', title: 'Error', description: errorMessage });
     }
+  }
+
+  if(loading) {
+    return <LoadingSpinner text="Loading party..." />
   }
 
   return (
@@ -184,5 +206,3 @@ export default function AddPartyPage() {
         </Suspense>
     )
 }
-
-    

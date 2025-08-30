@@ -21,18 +21,35 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
-import { db } from '@/lib/db';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function ItemsPage() {
   const [activeTab, setActiveTab] = useState('all-items');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const items = useLiveQuery(() => db.items.toArray(), []);
-  const categories = useLiveQuery(() => 
-    db.items.orderBy('category').uniqueKeys(keys => ['all', ...keys as string[]])
-  , []) || ['all'];
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/v1/items');
+        const data = await res.json();
+        setItems(data.data || []);
+      } catch (error) {
+        console.error("Failed to fetch items", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  const categories = useMemo(() => {
+    if (!items) return ['all'];
+    return ['all', ...Array.from(new Set(items.map(i => i.category)))];
+  }, [items]);
   
   const lowStockItems = useMemo(() => (items || []).filter(item => item.stock < (item.lowStockAlert || 10)), [items]);
 
@@ -71,6 +88,10 @@ export default function ItemsPage() {
   }
 
   const hasActiveFilters = searchQuery || categoryFilter !== 'all';
+
+  if (loading) {
+    return <LoadingSpinner text="Loading items..." />
+  }
 
   return (
     <div className="space-y-4">

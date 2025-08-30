@@ -24,7 +24,6 @@ import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { db } from '@/lib/db';
 
 type CombinedTransaction = (Invoice | Purchase | Payment | SalesReturn | PurchaseReturn) & { transactionType: 'Invoice' | 'Purchase' | 'Payment In' | 'Payment Out' | 'Sales Return' | 'Purchase Return' };
 
@@ -97,26 +96,44 @@ export default function PartyTransactionsPage() {
         if (!id) return;
 
         try {
-            const currentParty = await db.parties.get(id);
+            // Fetch everything in parallel
+            const [
+                partyRes, 
+                invoicesRes, 
+                purchasesRes, 
+                paymentsRes,
+                salesReturnsRes,
+                purchaseReturnsRes
+            ] = await Promise.all([
+                fetch(`/api/v1/parties/${id}`),
+                fetch('/api/v1/invoices'),
+                fetch('/api/v1/purchases'),
+                fetch('/api/v1/payments'),
+                fetch('/api/v1/sales-returns'),
+                fetch('/api/v1/purchase-returns'),
+            ]);
+
+            const partyData = await partyRes.json();
+            const currentParty = partyData.data;
+            
             if (!currentParty) {
                 setParty(null);
                 return;
             }
             setParty(currentParty);
 
-            const [invoices, purchases, payments, salesReturns, purchaseReturns] = await Promise.all([
-                db.invoices.where('customerId').equals(id).toArray(),
-                db.purchases.where('supplierName').equals(currentParty.name).toArray(),
-                db.payments.where('partyName').equals(currentParty.name).toArray(),
-                db.salesReturns.where('customerId').equals(id).toArray(),
-                db.purchaseReturns.where('supplierName').equals(currentParty.name).toArray(),
-            ]);
+            const invoicesData = await invoicesRes.json();
+            const purchasesData = await purchasesRes.json();
+            const paymentsData = await paymentsRes.json();
+            const salesReturnsData = await salesReturnsRes.json();
+            const purchaseReturnsData = await purchaseReturnsRes.json();
 
-            setPartyInvoices(invoices);
-            setPartySalesReturns(salesReturns);
-            setPartyPurchases(purchases);
-            setPartyPurchaseReturns(purchaseReturns);
-            setPartyPayments(payments);
+            // Filter data for the specific party
+            setPartyInvoices(invoicesData.data.filter((inv: Invoice) => inv.customerId === id));
+            setPartySalesReturns(salesReturnsData.data.filter((sr: SalesReturn) => sr.customerId === id));
+            setPartyPurchases(purchasesData.data.filter((pur: Purchase) => pur.supplierName === currentParty.name));
+            setPartyPurchaseReturns(purchaseReturnsData.data.filter((pr: PurchaseReturn) => pr.supplierName === currentParty.name));
+            setPartyPayments(paymentsData.data.filter((pay: Payment) => pay.partyName === currentParty.name));
 
         } catch (error) {
             console.error("Failed to fetch party data:", error);
@@ -336,7 +353,3 @@ export default function PartyTransactionsPage() {
     </div>
   );
 }
-
-    
-
-    

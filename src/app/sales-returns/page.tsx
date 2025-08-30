@@ -16,16 +16,38 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/lib/db';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function SalesReturnsPage() {
-  const salesReturns = useLiveQuery(() => db.salesReturns.toArray(), []);
-  const customers = useLiveQuery(() => db.parties.where('type').equals('customer').toArray(), []);
+  const [salesReturns, setSalesReturns] = useState<SalesReturn[]>([]);
+  const [customers, setCustomers] = useState<Party[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   
+  useEffect(() => {
+    async function fetchData() {
+        setLoading(true);
+        try {
+            const [returnsRes, customersRes] = await Promise.all([
+                fetch('/api/v1/sales-returns'),
+                fetch('/api/v1/parties?type=customer')
+            ]);
+            const returnsData = await returnsRes.json();
+            const customersData = await customersRes.json();
+            setSalesReturns(returnsData.data || []);
+            setCustomers(customersData.data || []);
+        } catch (error) {
+            console.error("Failed to fetch data:", error);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchData();
+  }, []);
+
   const filteredSalesReturns = useMemo(() => {
     if (!salesReturns || !customers) return [];
     return salesReturns.filter(sreturn => {
@@ -67,6 +89,10 @@ export default function SalesReturnsPage() {
   };
   
   const hasActiveFilters = dateRange || customerFilter !== 'all' || statusFilter !== 'all';
+
+  if (loading) {
+    return <LoadingSpinner text="Loading sales returns..." />
+  }
 
   return (
     <Card>

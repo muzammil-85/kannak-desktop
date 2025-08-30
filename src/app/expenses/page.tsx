@@ -26,8 +26,7 @@ import type { DateRange } from 'react-day-picker';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/lib/db';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Expense) => void }) {
   const [open, setOpen] = useState(false);
@@ -35,12 +34,14 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
   
-  const expenseCategories = useLiveQuery(() => 
-    db.expenses.orderBy('category').uniqueKeys(keys => ['all', ...keys as string[]])
-  , []) || ['all'];
-
   const { toast } = useToast();
+
+  useEffect(() => {
+    // In a real app, you might fetch these from an API
+    setExpenseCategories(['Fuel', 'Food', 'Supplies', 'Travel', 'Marketing']);
+  }, []);
 
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newDescription = e.target.value;
@@ -74,7 +75,7 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
       return;
     }
     
-    const expenseData: Omit<Expense, 'id'> = {
+    const expenseData = {
         description,
         category,
         amount: parseFloat(amount),
@@ -82,7 +83,19 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
     };
 
     try {
-        await db.expenses.add(expenseData as Expense);
+        const response = await fetch('/api/v1/expenses/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(expenseData),
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.errMsg || 'Failed to save expense');
+        }
+
+        const newExpense = await response.json();
+        onExpenseAdded(newExpense.data);
         
         toast({ title: 'Expense Saved', description: 'Your expense has been logged successfully.' });
         setOpen(false);
@@ -159,15 +172,33 @@ function AddExpenseDialog({ onExpenseAdded }: { onExpenseAdded: (newExpense: Exp
 export default function ExpensesPage() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
-  const expenseCategories = useLiveQuery(() => 
-    db.expenses.orderBy('category').uniqueKeys(keys => ['all', ...keys as string[]])
-  , []) || ['all'];
+  useEffect(() => {
+    async function fetchData() {
+        setLoading(true);
+        try {
+            const res = await fetch('/api/v1/expenses');
+            const data = await res.json();
+            setExpenses(data.data || []);
+        } catch (error) {
+            console.error("Failed to fetch expenses", error);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchData();
+  }, []);
 
-  const handleExpenseAdded = (newExpense: Expense) => {
-    // LiveQuery will update the list automatically
-  };
+  const expenseCategories = useMemo(() => {
+    if (!expenses) return ['all'];
+    return ['all', ...Array.from(new Set(expenses.map(e => e.category)))];
+  }, [expenses]);
+
+  const handleExpenseAdded = useCallback((newExpense: Expense) => {
+    setExpenses(prev => [newExpense, ...prev]);
+  }, []);
   
   const filteredExpenses = useMemo(() => {
     if (!expenses) return [];
@@ -196,6 +227,10 @@ export default function ExpensesPage() {
   };
 
   const hasActiveFilters = dateRange || categoryFilter !== 'all';
+
+  if (loading) {
+    return <LoadingSpinner text="Loading expenses..." />
+  }
 
   return (
     <Card>

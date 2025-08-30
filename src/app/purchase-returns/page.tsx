@@ -16,17 +16,38 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/lib/db';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 
 export default function PurchaseReturnsPage() {
-  const purchaseReturns = useLiveQuery(() => db.purchaseReturns.toArray(), []);
-  const suppliers = useLiveQuery(() => db.parties.where('type').equals('supplier').toArray(), []);
-  
+  const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>([]);
+  const [suppliers, setSuppliers] = useState<Party[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      try {
+        const [returnsRes, suppliersRes] = await Promise.all([
+          fetch('/api/v1/purchase-returns'),
+          fetch('/api/v1/parties?type=supplier'),
+        ]);
+        const returnsData = await returnsRes.json();
+        const suppliersData = await suppliersRes.json();
+        setPurchaseReturns(returnsData.data || []);
+        setSuppliers(suppliersData.data || []);
+      } catch (error) {
+        console.error("Failed to fetch data", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
 
   const filteredPurchaseReturns = useMemo(() => {
     if (!purchaseReturns || !suppliers) return [];
@@ -70,6 +91,9 @@ export default function PurchaseReturnsPage() {
   
   const hasActiveFilters = dateRange || supplierFilter !== 'all' || statusFilter !== 'all';
 
+  if (loading) {
+    return <LoadingSpinner text="Loading purchase returns..." />
+  }
 
   return (
     <Card>

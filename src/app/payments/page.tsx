@@ -16,22 +16,45 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/lib/db';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function PaymentsPage() {
   const [activeTab, setActiveTab] = useState('payment-in');
-  
-  const payments = useLiveQuery(() => db.payments.toArray(), []);
-  const customers = useLiveQuery(() => db.parties.where('type').equals('customer').toArray(), []);
-  const suppliers = useLiveQuery(() => db.parties.where('type').equals('supplier').toArray(), []);
-  
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [customers, setCustomers] = useState<Party[]>([]);
+  const [suppliers, setSuppliers] = useState<Party[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [dateRangeIn, setDateRangeIn] = useState<DateRange | undefined>();
   const [customerFilter, setCustomerFilter] = useState('all');
   
   const [dateRangeOut, setDateRangeOut] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
   
+  useEffect(() => {
+    async function fetchData() {
+        setLoading(true);
+        try {
+            const [paymentsRes, customersRes, suppliersRes] = await Promise.all([
+                fetch('/api/v1/payments'),
+                fetch('/api/v1/parties?type=customer'),
+                fetch('/api/v1/parties?type=supplier')
+            ]);
+            const paymentsData = await paymentsRes.json();
+            const customersData = await customersRes.json();
+            const suppliersData = await suppliersRes.json();
+            setPayments(paymentsData.data || []);
+            setCustomers(customersData.data || []);
+            setSuppliers(suppliersData.data || []);
+        } catch (error) {
+            console.error("Failed to fetch data:", error);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchData();
+  }, []);
+
   const paymentsIn = useMemo(() => (payments || []).filter((p) => p.type === 'in'), [payments]);
   const paymentsOut = useMemo(() => (payments || []).filter((p) => p.type === 'out'), [payments]);
 
@@ -89,6 +112,10 @@ export default function PaymentsPage() {
 
   const hasActiveFiltersIn = dateRangeIn || customerFilter !== 'all';
   const hasActiveFiltersOut = dateRangeOut || supplierFilter !== 'all';
+
+  if(loading) {
+    return <LoadingSpinner text="Loading payments..." />
+  }
 
   return (
     <Tabs defaultValue="payment-in" value={activeTab} onValueChange={setActiveTab}>

@@ -11,7 +11,6 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useSettings } from '@/context/settings-context';
-import { db } from '@/lib/db';
 import type { Item } from '@/types';
 
 export default function AddItemPage() {
@@ -35,11 +34,11 @@ export default function AddItemPage() {
   useEffect(() => {
     async function fetchCategories() {
       try {
-        const items = await db.items.toArray();
-        const categories = Array.from(new Set(items.map(i => i.category)));
-        setExistingCategories(categories);
+        const res = await fetch('/api/v1/items/categories');
+        const data = await res.json();
+        setExistingCategories(data.data || []);
       } catch (error) {
-        console.error("Failed to fetch categories from db", error);
+        console.error("Failed to fetch categories", error);
       }
     }
     fetchCategories();
@@ -74,7 +73,7 @@ export default function AddItemPage() {
         return;
     }
 
-    const itemData: Omit<Item, 'id'> = {
+    const itemData = {
       name,
       category,
       price: parseFloat(price),
@@ -88,7 +87,17 @@ export default function AddItemPage() {
     };
 
     try {
-      await db.items.add(itemData as Item);
+        const response = await fetch('/api/v1/items/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(itemData),
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.errMsg || 'Failed to save item');
+        }
+      
       toast({ title: 'Item Saved', description: 'Your new item has been created successfully.' });
       router.push('/items');
     } catch (error) {

@@ -16,16 +16,38 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/lib/db';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function PurchasesPage() {
-  const purchases = useLiveQuery(() => db.purchases.toArray(), []);
-  const suppliers = useLiveQuery(() => db.parties.where('type').equals('supplier').toArray(), []);
-  
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [suppliers, setSuppliers] = useState<Party[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [supplierFilter, setSupplierFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    async function fetchData() {
+        setLoading(true);
+        try {
+            const [purchasesRes, suppliersRes] = await Promise.all([
+                fetch('/api/v1/purchases'),
+                fetch('/api/v1/parties?type=supplier')
+            ]);
+            const purchasesData = await purchasesRes.json();
+            const suppliersData = await suppliersRes.json();
+            setPurchases(purchasesData.data || []);
+            setSuppliers(suppliersData.data || []);
+        } catch (error) {
+            console.error("Failed to fetch data:", error);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchData();
+  }, []);
+
 
   const filteredPurchases = useMemo(() => {
     if (!purchases || !suppliers) return [];
@@ -72,6 +94,10 @@ export default function PurchasesPage() {
   };
   
   const hasActiveFilters = dateRange || supplierFilter !== 'all' || statusFilter !== 'all';
+
+  if (loading) {
+    return <LoadingSpinner text="Loading purchases..." />
+  }
 
   return (
     <Card>
