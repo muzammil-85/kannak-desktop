@@ -5,12 +5,12 @@ import { formatDate } from '@/lib/utils';
 
 
 export const formatCurrency = (amount: number) => {
-  const formattedAmount = new Intl.NumberFormat('en-IN', {
-    style: 'decimal',
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
-  return `₹${formattedAmount}`;
 };
 
 const baseDate = new Date();
