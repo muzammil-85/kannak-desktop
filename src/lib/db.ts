@@ -45,9 +45,9 @@ class KanakDatabase extends Dexie {
   }
 
   async populate() {
-    // Check if data already exists
-    const itemCount = await this.items.count();
-    if (itemCount > 0) {
+    // Check if data already exists to prevent re-population
+    const partyCount = await this.parties.count();
+    if (partyCount > 0) {
       console.log("Database already populated.");
       return;
     }
