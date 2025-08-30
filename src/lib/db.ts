@@ -1,3 +1,4 @@
+
 import Database from 'better-sqlite3';
 import path from 'path';
 import {
@@ -18,14 +19,12 @@ const dbPath = process.env.NODE_ENV === 'development'
 export const db = new Database(dbPath, { verbose: console.log });
 
 function initializeDb() {
-    // Check if tables exist
-    const tableCheck = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='items'");
-    const tableExists = tableCheck.get();
-
-    if (tableExists) {
-        console.log("Database already initialized.");
-        return;
-    }
+    console.log("Dropping all tables to re-initialize database...");
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';").all();
+    tables.forEach(table => {
+        db.exec(`DROP TABLE IF EXISTS ${table.name}`);
+    });
+    console.log("All tables dropped.");
 
     console.log("Initializing database...");
 
