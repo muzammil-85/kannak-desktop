@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
@@ -53,7 +53,7 @@ export default function PartyTransactionsPage() {
         try {
             const currentParty = await db.parties.get(id);
             if (!currentParty) {
-                notFound();
+                setParty(null);
                 return;
             }
             setParty(currentParty);
@@ -81,14 +81,23 @@ export default function PartyTransactionsPage() {
     fetchData();
   }, [id]);
 
+  const getDebitCredit = useCallback((tx: CombinedTransaction) => {
+    let debit = 0;
+    let credit = 0;
 
-  if (loading) {
-    return <LoadingSpinner text="Loading party details..." />;
-  }
-  
-  if (!party) {
-    return <EmptyState message="Party not found." />;
-  }
+    if (party?.type === 'customer') {
+        if (tx.transactionType === 'Invoice') debit = tx.amount;
+        if (tx.transactionType === 'Payment In') credit = tx.amount;
+        if (tx.transactionType === 'Sales Return') credit = tx.amount;
+    } else if (party?.type === 'supplier') { // supplier
+        if (tx.transactionType === 'Purchase') credit = tx.amount;
+        if (tx.transactionType === 'Payment Out') debit = tx.amount;
+        if (tx.transactionType === 'Purchase Return') debit = tx.amount;
+    }
+
+    return { debit, credit };
+  }, [party]);
+
 
   const combinedTransactions: CombinedTransaction[] = useMemo(() => [
     ...partyInvoices.map(inv => ({...inv, transactionType: 'Invoice' as const })),
@@ -108,6 +117,23 @@ export default function PartyTransactionsPage() {
       return dateFilterPassed && typeFilterPassed && statusFilterPassed;
     });
   }, [combinedTransactions, dateRange, typeFilter, statusFilter]);
+  
+  const totals = useMemo(() => {
+    return filteredTransactions.reduce((acc, tx) => {
+        const {debit, credit} = getDebitCredit(tx);
+        acc.debit += debit;
+        acc.credit += credit;
+        return acc;
+    }, { debit: 0, credit: 0 });
+  }, [filteredTransactions, getDebitCredit]);
+
+  if (loading) {
+    return <LoadingSpinner text="Loading party details..." />;
+  }
+  
+  if (!party) {
+    return <EmptyState message="Party not found." />;
+  }
 
   const getStatusVariant = (status: 'Paid' | 'Unpaid' | 'Partial' | 'Refunded' | 'Pending' | 'Returned') => {
     switch (status) {
@@ -122,32 +148,6 @@ export default function PartyTransactionsPage() {
       default: return 'outline';
     }
   };
-  
-  const getDebitCredit = (tx: CombinedTransaction) => {
-    let debit = 0;
-    let credit = 0;
-
-    if (party.type === 'customer') {
-        if (tx.transactionType === 'Invoice') debit = tx.amount;
-        if (tx.transactionType === 'Payment In') credit = tx.amount;
-        if (tx.transactionType === 'Sales Return') credit = tx.amount;
-    } else { // supplier
-        if (tx.transactionType === 'Purchase') credit = tx.amount;
-        if (tx.transactionType === 'Payment Out') debit = tx.amount;
-        if (tx.transactionType === 'Purchase Return') debit = tx.amount;
-    }
-
-    return { debit, credit };
-  }
-
-  const totals = useMemo(() => {
-    return filteredTransactions.reduce((acc, tx) => {
-        const {debit, credit} = getDebitCredit(tx);
-        acc.debit += debit;
-        acc.credit += credit;
-        return acc;
-    }, { debit: 0, credit: 0 });
-  }, [filteredTransactions, getDebitCredit]);
 
   const handleExportCSV = (data: CombinedTransaction[]) => {
     const csvHeader = "Date,Type,Number,Status,Debit,Credit\n";
@@ -330,3 +330,5 @@ export default function PartyTransactionsPage() {
     </div>
   );
 }
+
+    
