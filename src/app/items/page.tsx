@@ -182,7 +182,7 @@ function ItemTable({ items, showStockBadge = false }: { items: any[], showStockB
       </TableHeader>
       <TableBody>
         {items.length > 0 ? items.map((item) => (
-          <TableRow key={item.id}>
+          <TableRow key={`${item.id}-${item.name}`}>
             <TableCell className="font-medium">{item.name}</TableCell>
             <TableCell>{item.category}</TableCell>
             <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
