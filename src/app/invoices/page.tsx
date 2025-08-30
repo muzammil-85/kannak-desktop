@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import type { DateRange } from 'react-day-picker';
 import { parse, isWithinInterval, startOfDay } from 'date-fns';
 import { EmptyState } from '@/components/ui/empty-state';
+import { db } from '@/lib/db';
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -27,26 +28,14 @@ export default function InvoicesPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [invoicesRes, customersRes] = await Promise.all([
-            fetch('/api/v1/invoices'),
-            fetch('/api/v1/parties?type=customer')
+        const [invoicesData, customersData] = await Promise.all([
+          db.invoices.toArray(),
+          db.parties.where('type').equals('customer').toArray()
         ]);
-
-        if (invoicesRes.ok) {
-            const invoicesData = await invoicesRes.json();
-            setInvoices(invoicesData.data || []);
-        } else {
-            console.error("Failed to fetch invoices");
-        }
-
-        if (customersRes.ok) {
-            const customersData = await customersRes.json();
-            setCustomers(customersData.data || []);
-        } else {
-            console.error("Failed to fetch customers");
-        }
+        setInvoices(invoicesData || []);
+        setCustomers(customersData || []);
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching data from db:", error);
       }
     }
     
@@ -75,7 +64,7 @@ export default function InvoicesPage() {
       }
 
       return true;
-    });
+    }).sort((a, b) => parse(b.date, 'dd/MM/yyyy', new Date()).getTime() - parse(a.date, 'dd/MM/yyyy', new Date()).getTime());
   }, [invoices, dateRange, customerFilter, statusFilter]);
 
   const clearFilters = () => {
