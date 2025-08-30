@@ -25,12 +25,6 @@ export async function GET() {
     const payments: Payment[] = results[6].status === 'fulfilled' ? results[6].value : [];
     const items: Item[] = results[7].status === 'fulfilled' ? results[7].value : [];
 
-    results.forEach((result, index) => {
-        if (result.status === 'rejected') {
-            console.error(`Error fetching data for table at index ${index}:`, result.reason);
-        }
-    });
-
     const expenseCategories = Array.from(new Set(expenses.map(e => e.category)));
 
     const summaryData = {
