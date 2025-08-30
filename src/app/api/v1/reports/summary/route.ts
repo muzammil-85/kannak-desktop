@@ -53,10 +53,21 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Error fetching summary data:", error);
+    // Even on a catastrophic failure, return the correct structure to prevent client errors
     return NextResponse.json({
         apiStatus: false,
         apiStatusCode: 500,
-        data: null,
+        data: {
+            invoices: [],
+            purchases: [],
+            expenses: [],
+            parties: [],
+            expenseCategories: [],
+            salesReturns: [],
+            purchaseReturns: [],
+            payments: [],
+            items: []
+        },
         errMsg: "An internal server error occurred."
     }, { status: 500 });
   }
