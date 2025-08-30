@@ -32,15 +32,15 @@ class KanakDatabase extends Dexie {
   constructor() {
     super('kanakDB');
     this.version(4).stores({
-      invoices: '++id, invoiceNumber, customerId, customerName, date, status',
-      purchases: '++id, purchaseNumber, supplierName, date, status',
-      expenses: '++id, date, category',
-      payments: '++id, date, type, partyName',
-      items: '++id, name, category',
-      parties: '++id, name, type',
-      salesReturns: '++id, returnNumber, customerId, date, status',
-      purchaseReturns: '++id, returnNumber, supplierId, supplierName, date, status',
-      activityLogs: '++id, date, user',
+      invoices: 'id, invoiceNumber, customerId, customerName, date, status',
+      purchases: 'id, purchaseNumber, supplierName, date, status',
+      expenses: 'id, date, category',
+      payments: 'id, date, type, partyName',
+      items: 'id, name, category',
+      parties: 'id, name, type',
+      salesReturns: 'id, returnNumber, customerId, date, status',
+      purchaseReturns: 'id, returnNumber, supplierId, supplierName, date, status',
+      activityLogs: 'id, date, user',
     });
   }
 
@@ -54,15 +54,15 @@ class KanakDatabase extends Dexie {
     
     console.log("Populating database with sample data...");
     await this.transaction('rw', this.tables, async () => {
-        // Use bulkAdd for tables with auto-incrementing keys, and ensure IDs are removed from sample data
-        await this.items.bulkAdd(sampleItems.map(withoutId));
-        await this.parties.bulkAdd(sampleParties.map(withoutId));
-        await this.invoices.bulkAdd(sampleInvoices.map(withoutId));
-        await this.purchases.bulkAdd(samplePurchases.map(withoutId));
-        await this.expenses.bulkAdd(sampleExpenses.map(withoutId));
-        await this.payments.bulkAdd(samplePayments.map(withoutId));
-        await this.salesReturns.bulkAdd(sampleSalesReturns.map(withoutId));
-        await this.purchaseReturns.bulkAdd(samplePurchaseReturns.map(withoutId));
+        // Use bulkPut for tables with defined string keys from sample data
+        await this.items.bulkPut(sampleItems);
+        await this.parties.bulkPut(sampleParties);
+        await this.invoices.bulkPut(sampleInvoices);
+        await this.purchases.bulkPut(samplePurchases);
+        await this.expenses.bulkPut(sampleExpenses);
+        await this.payments.bulkPut(samplePayments);
+        await this.salesReturns.bulkPut(sampleSalesReturns);
+        await this.purchaseReturns.bulkPut(samplePurchaseReturns);
     });
      console.log("Database populated.");
   }
