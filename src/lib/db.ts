@@ -45,8 +45,8 @@ class KanakDatabase extends Dexie {
   }
 
   async populate() {
-    await this.transaction('rw', this.items, this.parties, this.invoices, this.purchases, this.expenses, this.payments, this.salesReturns, this.purchaseReturns, async () => {
-        // Use map to remove the 'id' field before bulk-adding
+    console.log("Populating database with sample data...");
+    await this.transaction('rw', this.tables, async () => {
         await this.items.bulkAdd(sampleItems.map(withoutId));
         await this.parties.bulkAdd(sampleParties.map(withoutId));
         await this.invoices.bulkAdd(sampleInvoices.map(withoutId));
@@ -56,19 +56,8 @@ class KanakDatabase extends Dexie {
         await this.salesReturns.bulkAdd(sampleSalesReturns.map(withoutId));
         await this.purchaseReturns.bulkAdd(samplePurchaseReturns.map(withoutId));
     });
+     console.log("Database populated.");
   }
 }
 
 export const db = new KanakDatabase();
-
-db.on('ready', async () => {
-  try {
-    const itemCount = await db.items.count();
-    if (itemCount === 0) {
-      console.log("Database is empty, populating with sample data...");
-      await db.populate();
-    }
-  } catch (error) {
-    console.error("Failed to initialize and populate database:", error);
-  }
-});
